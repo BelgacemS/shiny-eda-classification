@@ -475,7 +475,7 @@ test_that("the model sentences read the right variants and intervals", {
     t8 <- plain(output$limits)
     expect_has(t8, "le meilleur cp de l'arbre (0.001) est à l'intérieur de la grille")
     expect_has(t8, "(AUC de la grille entre 0,840 et 0,845 sur 2023)")
-    expect_has(t8, "d'au plus 1,5 % de 2019 à 2022 à 3,5 % en 2023")
+    expect_has(t8, "de vma, d'environ 1,5 % chaque année de 2019 à 2022, passe à 3,5 % en 2023")
     t9 <- plain(output$approach)
     expect_has(t9, "choix des réglages et du seuil sur 2023 (300 usagers), une seule évaluation sur 2024 (500 usagers, 250 accidents)")
     expect_has(t9, "Ablation : col, choc, obs et obsm")
@@ -558,6 +558,9 @@ test_that("the yearly figures of the full table are those of the prepared table"
   years <- full[full$an <= 2023, ]
   vma_na <- round(100 * tapply(is.na(years$vma), years$an, mean), 2)
   expect_equal(as.vector(vma_na), unname(VMA_NA_PCT))
+  # The limits say "environ X % chaque année" for 2019-2022: the years must stay close.
+  exact_na <- 100 * tapply(is.na(years$vma), years$an, mean)
+  expect_lt(diff(range(exact_na[as.character(2019:2022)])), 0.1)
   skip_if_not(file.exists(sample_path))
   sample <- readRDS(sample_path)
   ratio <- tapply(sample$Num_Acc, sample$an, function(x) length(unique(x))) /
