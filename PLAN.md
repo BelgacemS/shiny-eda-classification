@@ -516,7 +516,7 @@ Couvre : l'étude de cas (A.4).
 Couvre : les critères d'acceptation (annexe E) et la saisie de l'URL (A.5).
 
 - [x] **E15. Gel des fonctionnalités** (après E14 et les bonus éventuels) : tag `freeze` sur `main` ; ensuite, seulement des corrections.
-  - Fait (29 novembre, plus tôt que le 24 janvier prévu par `sujet.md`, décidé le même jour) : tag `freeze` posé sur le commit de fusion de cette étape, qui contient E1 à E14, le bonus B2 et les retouches avant le gel. B1 n'est pas fait. À partir de ce tag, `main` ne reçoit que des corrections, chacune par sa demande de fusion relue. La recette E16 se fait sur l'URL publique, redéployée depuis ce commit.
+  - Fait (29 novembre, plus tôt que le 24 janvier prévu par `sujet.md`, décidé le même jour) : tag `freeze` posé sur le commit de cette étape sur `main` (fusion par rebase), qui contient E1 à E14, le bonus B2 et les retouches avant le gel. B1 n'est pas fait. À partir de ce tag, `main` ne reçoit que des corrections, chacune par sa demande de fusion relue. La recette E16 se fait sur l'URL publique, redéployée depuis ce commit.
 - [ ] **E16. Recette** (après E15) : critère de réussite global ci-dessus, depuis une autre machine, avec Bank Marketing ; heures actives restantes vérifiées ; noter si la logistique signale des coefficients ou des lignes non estimables sur ce fichier (variables emboîtées), sans l'avoir chargé avant.
 - [ ] **E17. Saisie de l'URL** (après E16) dans le fichier des groupes du cours.
 
