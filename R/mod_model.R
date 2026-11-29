@@ -14,6 +14,13 @@ NO_GROUP <- "(aucun)"
 
 mod_model_ui <- function(id) {
   ns <- NS(id)
+  tabsetPanel(
+    tabPanel("Supervisé", mod_supervised_ui(ns)),
+    tabPanel("Non supervisé", mod_unsupervised_ui(ns("unsupervised")))
+  )
+}
+
+mod_supervised_ui <- function(ns) {
   sidebarLayout(
     sidebarPanel(
       selectInput(ns("target"), "Variable cible (qualitative)", choices = NULL),
@@ -101,6 +108,9 @@ mod_model_ui <- function(id) {
 
 mod_model_server <- function(id, dataset_clean, recipe) {
   moduleServer(id, function(input, output, session) {
+    # Bonus B2, own module: only reads the cleaned data.
+    mod_unsupervised_server("unsupervised", dataset_clean)
+
     output$dims <- renderText({
       req(validate_dataset(dataset_clean()))
       format_dims(dataset_clean()$data)
