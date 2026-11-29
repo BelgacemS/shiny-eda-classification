@@ -318,3 +318,25 @@ test_that("interactive tables are labelled in French, whatever their own options
   labels <- unlist(DT_LANGUAGE_FR)
   expect_false(any(grepl("\\b(Show|Search|entries|Next|Previous|Showing)\\b", labels)))
 })
+
+test_that("the French labels use keys and placeholders of the bundled DataTables", {
+  js <- paste(readLines(system.file("htmlwidgets", "lib", "datatables", "js", "jquery.dataTables.min.js",
+                                    package = "DT"), warn = FALSE), collapse = "")
+  defaults <- regmatches(js, regexpr("oLanguage:\\{oAria:.*?sZeroRecords:\"[^\"]*\"\\}", js))
+  expect_length(defaults, 1)
+  keys <- sub("^[so]([A-Z])", "\\L\\1", regmatches(defaults, gregexpr("\\b[so][A-Z][A-Za-z]*(?=:)", defaults, perl = TRUE))[[1]], perl = TRUE)
+  expect_true(all(names(DT_LANGUAGE_FR) %in% keys))
+  expect_true(all(names(DT_LANGUAGE_FR$paginate) %in% keys))
+  expect_true(all(names(DT_LANGUAGE_FR$aria) %in% keys))
+  expect_match(DT_LANGUAGE_FR$info, "_START_.*_END_.*_TOTAL_")
+  expect_match(DT_LANGUAGE_FR$lengthMenu, "_MENU_", fixed = TRUE)
+  expect_match(DT_LANGUAGE_FR$infoFiltered, "_MAX_", fixed = TRUE)
+  expect_true(all(c("search", "lengthMenu", "info", "infoEmpty", "infoFiltered", "zeroRecords", "emptyTable") %in% names(DT_LANGUAGE_FR)))
+})
+
+test_that("no table sets its own language, which would bring back English labels", {
+  files <- setdiff(list.files(test_path("..", "..", "R"), pattern = "\\.R$", full.names = TRUE),
+                   test_path("..", "..", "R", "utils_dt.R"))
+  code <- unlist(lapply(files, readLines, encoding = "UTF-8"))
+  expect_false(any(grepl("language\\s*=", code)))
+})
