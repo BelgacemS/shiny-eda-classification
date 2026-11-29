@@ -484,3 +484,19 @@ test_that("the rarely changed settings of tab 4 are collapsed, the main path is 
                                  "mode", "models", "balance", "train", "evaluate",
                                  "unsupervised-vars", "unsupervised-k", "unsupervised-run")) %in% ui$outside))
 })
+
+test_that("the logistic table headers name the fit each column comes from", {
+  withr::local_seed(41)
+  n <- 400
+  x <- data.frame(v = rnorm(n), w = rnorm(n))
+  y <- stats::rbinom(n, 1, stats::plogis(x$v))
+  li <- logistic_importance(fit_model("glm", x, y), x)
+  table <- logistic_table(li)
+  expect_equal(names(table), c("Terme", "Coefficient β (modèle entraîné)", "|β| × s (modèle entraîné)",
+                               "Odds ratio (sans rééquilibrage)", "IC 95 % bas", "IC 95 % haut", "Remarque"))
+  g3 <- function(x) formatC(x, format = "g", digits = 3, decimal.mark = ",")
+  expect_equal(table[[2]], g3(li$coefficient))
+  expect_equal(table[[4]], g3(li$odds_ratio))
+  expect_equal(names(logistic_table(li, beta_source = "logistique pondérée"))[2:3],
+               c("Coefficient β (logistique pondérée)", "|β| × s (logistique pondérée)"))
+})
