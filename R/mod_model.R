@@ -472,15 +472,21 @@ importance_plot <- function(permutation, n_top = 12) {
 }
 
 # Logistic coefficients for display: the n_top largest standardized ones.
-logistic_table <- function(logistic, n_top = 20) {
+# beta and |beta| x s come from the trained model (weighted when the training
+# was rebalanced), odds ratios and intervals from the fit without rebalancing:
+# the headers say so, since exp(beta) differs from the odds ratio then.
+logistic_table <- function(logistic, n_top = 20, beta_source = "modèle entraîné") {
   l <- utils::head(logistic, n_top)
   number <- function(x) ifelse(is.na(x), "non défini",
                                formatC(x, format = "g", digits = 3, decimal.mark = ","))
-  data.frame(Terme = l$term, `Coefficient β` = number(l$coefficient),
-             `|β| × s` = format_number(l$standardized, 3), `Odds ratio` = number(l$odds_ratio),
-             `IC 95 % bas` = number(l$lower), `IC 95 % haut` = number(l$upper),
-             Remarque = ifelse(l$separation %in% TRUE, "séparation probable", ""),
-             check.names = FALSE)
+  out <- data.frame(Terme = l$term, beta = number(l$coefficient),
+                    std = format_number(l$standardized, 3), or = number(l$odds_ratio),
+                    `IC 95 % bas` = number(l$lower), `IC 95 % haut` = number(l$upper),
+                    Remarque = ifelse(l$separation %in% TRUE, "séparation probable", ""),
+                    check.names = FALSE)
+  names(out)[2:4] <- c(sprintf("Coefficient β (%s)", beta_source), sprintf("|β| × s (%s)", beta_source),
+                       "Odds ratio (sans rééquilibrage)")
+  out
 }
 
 # One 2 x 2 confusion table per model.

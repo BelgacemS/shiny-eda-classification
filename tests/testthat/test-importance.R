@@ -172,6 +172,8 @@ test_that("no importance is computed before the test button, and a new training 
     expect_equal(imp$n_rows, 150L)
     expect_match(output$importance_info, "150 lignes du test")
     expect_match(output$logistic_table, "Odds ratio")
+    expect_match(output$logistic_table, "Coefficient β (modèle entraîné)", fixed = TRUE)
+    expect_match(output$logistic_table, "Odds ratio (sans rééquilibrage)", fixed = TRUE)
     # Invalid importance settings: test evaluated, importances refused with a message.
     session$setInputs(importance_reps = 9, evaluate = 2)
     expect_false(is.null(tested()))
