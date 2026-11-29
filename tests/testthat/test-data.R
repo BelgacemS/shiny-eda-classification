@@ -308,3 +308,13 @@ test_that("a change of an import option re-reads the file", {
     expect_equal(nrow(session$returned()$data), 4L)
   })
 })
+
+test_that("interactive tables are labelled in French, whatever their own options", {
+  table <- DT::datatable(data.frame(a = 1:3), options = list(pageLength = 25))
+  expect_equal(table$x$options$language$search, "Rechercher :")
+  expect_equal(table$x$options$language$paginate$`next`, "Suivante")
+  expect_equal(table$x$options$pageLength, 25)
+  # No English default left among the labels shown under a table.
+  labels <- unlist(DT_LANGUAGE_FR)
+  expect_false(any(grepl("\\b(Show|Search|entries|Next|Previous|Showing)\\b", labels)))
+})
