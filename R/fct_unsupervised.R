@@ -104,6 +104,14 @@ choose_k <- function(z, k_max = UNSUPERVISED_K_MAX, sample_size = UNSUPERVISED_S
   list(table = do.call(rbind, rows_k), n = length(rows))
 }
 
+# Points of the factorial plane: scores of the two axes and the colour value
+# of the same rows (rows index the complete cases).
+plane_points <- function(scores, x_axis, y_axis, rows, colour = NULL) {
+  points <- data.frame(x = scores[rows, x_axis], y = scores[rows, y_axis])
+  if (!is.null(colour)) points$colour <- colour[rows]
+  points
+}
+
 # One row per group: size, share and 1/n mean of each column of x (n, p), the
 # variables that define the groups.
 cluster_profiles <- function(x, cluster) {
