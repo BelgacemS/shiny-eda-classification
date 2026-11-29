@@ -1,6 +1,7 @@
-# Robustness of the whole app: tricky files go through tabs 1 to 3 with two
-# preprocessing settings, and every output must either render or stop with a
-# planned message (validate / req), never with a raw R error.
+# Robustness of the whole app: tricky files go through tabs 1 to 3 and the
+# unsupervised sub-tab of tab 4 with two preprocessing settings, and every
+# output must either render or stop with a planned message (validate / req),
+# never with a raw R error.
 
 OUTPUTS <- c(
   paste0("data-", c("dims", "variables", "preview", "baac_ui")),
@@ -17,6 +18,10 @@ BI_OUTPUTS <- paste0("explore-bi-", c("pair", "pair_info", "indices_qq", "scatte
                                       "indices_nc", "boxes", "groups", "contingency",
                                       "indices_cc", "chi2_warning", "profiles", "profile_table",
                                       "associations"))
+UNSUPERVISED_OUTPUTS <- paste0("model-unsupervised-", c("info", "scree", "eigen", "circle",
+                                                        "individuals", "individuals_note", "elbow",
+                                                        "elbow_note", "profiles", "cross_table",
+                                                        "cross_indices"))
 
 # "ok", "planned" (validate or req) or the message of a raw error.
 output_status <- function(session, name) {
@@ -101,7 +106,7 @@ test_that("the harness tells a raw error from a planned stop", {
   })
 })
 
-test_that("every output of tabs 1 to 3 renders or stops with a planned message", {
+test_that("every output of tabs 1 to 3 and of the unsupervised sub-tab renders or stops with a planned message", {
   files <- tricky_files()
   app <- shiny::shinyAppDir(test_path("..", ".."))
   failures <- character(0)
@@ -150,6 +155,15 @@ test_that("every output of tabs 1 to 3 renders or stops with a planned message",
           session$setInputs(`explore-bi-x` = pair[1], `explore-bi-y` = pair[2],
                             `explore-bi-target` = pair[1], `explore-bi-profile` = "dodge")
           check(BI_OUTPUTS, paste("bi", pair[1], pair[2]))
+        }
+        session$setInputs(`model-unsupervised-vars` = quanti, `model-unsupervised-k` = 3,
+                          `model-unsupervised-nstart` = 2, `model-unsupervised-seed` = 1,
+                          `model-unsupervised-run` = 1, `model-unsupervised-axis_x` = "Axe 1",
+                          `model-unsupervised-axis_y` = "Axe 2",
+                          `model-unsupervised-colour` = CLUSTER_COLUMN)
+        for (v in if (length(vars)) utils::head(vars, 2) else "absent") {
+          session$setInputs(`model-unsupervised-cross` = v)
+          check(UNSUPERVISED_OUTPUTS, paste("unsupervised", v))
         }
       })
     }
