@@ -12,13 +12,16 @@ mod_unsupervised_ui <- function(id) {
     sidebarPanel(
       selectizeInput(ns("vars"), "Variables quantitatives", choices = NULL, multiple = TRUE),
       helpText("Analyse en composantes principales (ACP) et k-means sur les variables quantitatives",
-               "choisies, centrées et réduites (écart-type en 1/n). Les lignes où l'une d'elles manque",
+               "choisies, centrées et réduites (écart-type en 1/n), et k-means (méthode des k-moyennes) sur",
+               "les mêmes variables. Les lignes où l'une d'elles manque",
                "sont exclues ; au départ, seules les variables à moins de 50 % de valeurs manquantes",
                "sont cochées. Pour une analyse vraiment non supervisée, ne pas y mettre la cible."),
       numericInput(ns("k"), "Nombre de groupes k (k-means)", value = 3, min = 2, max = 10, step = 1),
+      helpText("k entre 2 et 10."),
       advanced_options(
         label = "Options avancées : initialisations, graine",
-        numericInput(ns("nstart"), "Initialisations du k-means (nstart)", value = 10, min = 1, step = 1),
+        numericInput(ns("nstart"), "Nombre de départs au hasard du k-means (le meilleur est gardé)",
+                     value = 10, min = 1, step = 1),
         numericInput(ns("seed"), "Graine", value = 1, min = 1, step = 1)
       ),
       actionButton(ns("run"), "Lancer l'analyse", class = "btn-primary"),
@@ -29,7 +32,7 @@ mod_unsupervised_ui <- function(id) {
       h4("Analyse en composantes principales (ACP)"),
       helpText("Chaque axe est une combinaison des variables réduites ; sa valeur propre λ est la",
                "variance qu'il porte (en 1/n). Les valeurs propres font en tout le nombre de",
-               "variables p, et le pourcentage d'inertie d'un axe vaut λ / p."),
+               "variables p, et le pourcentage d'inertie d'un axe vaut 100 λ / p."),
       plotOutput(ns("scree"), height = "300px"),
       tableOutput(ns("eigen")),
       fluidRow(
@@ -38,8 +41,9 @@ mod_unsupervised_ui <- function(id) {
       ),
       h4("Cercle des corrélations"),
       helpText("Coordonnée d'une variable sur un axe : sa corrélation avec cet axe. Une flèche proche",
-               "du cercle est bien représentée sur le plan ; deux flèches proches indiquent deux",
-               "variables corrélées."),
+               "du cercle est bien représentée sur le plan ; deux flèches proches du cercle et proches",
+               "l'une de l'autre indiquent deux variables fortement corrélées. Une flèche courte se lit",
+               "sur d'autres axes."),
       plotOutput(ns("circle"), height = "460px"),
       h4("Individus sur le plan factoriel"),
       selectInput(ns("colour"), "Couleur", choices = NULL),
@@ -47,14 +51,15 @@ mod_unsupervised_ui <- function(id) {
       textOutput(ns("individuals_note")),
       h4("k-means : choix du nombre de groupes"),
       helpText("Coude : part de la variance restée à l'intérieur des groupes (inertie intra / inertie",
-               "totale), qui baisse toujours avec k ; on cherche le k après lequel elle baisse peu.",
+               "totale), qui baisse en général quand k augmente (le k-means ne garantit pas la meilleure",
+               "partition) ; on cherche le k après lequel elle baisse peu.",
                "Silhouette moyenne (entre −1 et 1) : proximité de chaque ligne à son groupe comparée",
                "au groupe voisin ; plus elle est haute, mieux les groupes sont séparés."),
       plotOutput(ns("elbow"), height = "300px"),
       textOutput(ns("elbow_note")),
       h4("Groupes"),
       tableOutput(ns("profiles")),
-      helpText("Moyenne (en 1/n), dans chaque groupe, des variables qui ont servi à le former. Pour",
+      helpText("Moyenne, dans chaque groupe, des variables qui ont servi à le former. Pour",
                "décrire les groupes par une autre variable, qualitative ou quantitative, utiliser le",
                "croisement ci-dessous."),
       h4("Croisement des groupes avec une variable"),
@@ -121,7 +126,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         incProgress(0.3)
         km <- kmeans_fit(pca$z, k, nstart = nstart, seed = seed)
         incProgress(0.4)
-        elbow <- choose_k(pca$z, nstart = nstart, seed = seed)
+        elbow <- choose_k(pca$z, k_max = max(UNSUPERVISED_K_MAX, k), nstart = nstart, seed = seed)
         incProgress(0.3)
       })
       pca$z <- NULL
@@ -164,8 +169,10 @@ mod_unsupervised_server <- function(id, dataset_clean) {
       dropped <- if (length(res$input$dropped)) {
         sprintf(" Variables constantes retirées : %s.", paste(res$input$dropped, collapse = ", "))
       } else ""
-      sprintf("%s lignes complètes sur %d variables, %s lignes exclues (valeur manquante).%s",
-              format_count(length(res$rows)), length(res$vars), format_count(res$input$n_excluded), dropped)
+      count <- function(n, one, many) paste(format_count(n), if (n > 1) many else one)
+      sprintf("%s sur %d variables, %s (valeur manquante).%s",
+              count(length(res$rows), "ligne complète", "lignes complètes"), length(res$vars),
+              count(res$input$n_excluded, "ligne exclue", "lignes exclues"), dropped)
     })
 
     output$eigen <- renderTable({
@@ -222,13 +229,13 @@ mod_unsupervised_server <- function(id, dataset_clean) {
       res <- done()
       a <- axes()
       req(input$colour %in% c(CLUSTER_COLUMN, NO_COLOUR, names(res$var_types)))
-      rows <- shown()
-      points <- data.frame(x = res$pca$scores[rows, a$x], y = res$pca$scores[rows, a$y])
+      colour <- if (input$colour == CLUSTER_COLUMN) res$km$cluster
+                else if (input$colour != NO_COLOUR) column(res, input$colour)
+      points <- plane_points(res$pca$scores, a$x, a$y, shown(), colour)
       plot <- if (input$colour == NO_COLOUR) {
         ggplot2::ggplot(points, ggplot2::aes(x = x, y = y)) +
           ggplot2::geom_point(alpha = 0.5, colour = "steelblue4")
       } else {
-        points$colour <- if (input$colour == CLUSTER_COLUMN) res$km$cluster[rows] else column(res, input$colour)[rows]
         ggplot2::ggplot(points, ggplot2::aes(x = x, y = y, colour = colour)) +
           ggplot2::geom_point(alpha = 0.6)
       }
@@ -270,8 +277,13 @@ mod_unsupervised_server <- function(id, dataset_clean) {
       req(res$elbow)
       t <- res$elbow$table
       best <- t$k[which.max(t$silhouette)]
-      sprintf("Calculés sur %s lignes tirées avec la graine choisie. Silhouette la plus haute pour k = %d ; trait rouge : k choisi (%d).",
-              format_count(res$elbow$n), best, res$k)
+      on <- if (res$elbow$n < length(res$rows)) {
+        sprintf("Calculés sur %s lignes tirées avec la graine choisie parmi %s.",
+                format_count(res$elbow$n), format_count(length(res$rows)))
+      } else {
+        sprintf("Calculés sur les %s lignes complètes.", format_count(res$elbow$n))
+      }
+      sprintf("%s Silhouette la plus haute pour k = %d ; trait rouge : k choisi (%d).", on, best, res$k)
     })
 
     output$profiles <- renderTable({
@@ -301,7 +313,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         r <- correlation_ratio(c$values, c$groups)
         validate(need(!is.null(r), "Aucune ligne où la variable est renseignée."))
         data.frame(Groupe = r$groups$level, Lignes = format_count(r$groups$n),
-                   `Moyenne (1/n)` = format_number(r$groups$mean, 2),
+                   Moyenne = format_number(r$groups$mean, 2),
                    `Écart-type (1/n)` = format_number(r$groups$sd, 2), check.names = FALSE)
       }
     })

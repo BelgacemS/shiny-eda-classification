@@ -153,7 +153,7 @@ test_that("the unsupervised module runs on a button, crosses groups and clears o
     session$setInputs(vars = c("a", "b", "c"), k = 3, nstart = 5, seed = 1)
     expect_null(result())
     session$setInputs(run = 1)
-    expect_match(output$info, "100 lignes complètes sur 3 variables, 0 lignes exclues")
+    expect_match(output$info, "100 lignes complètes sur 3 variables, 0 ligne exclue")
     expect_match(output$eigen, "Axe 3")
     session$setInputs(axis_x = "Axe 1", axis_y = "Axe 2", colour = CLUSTER_COLUMN, cross = "kind")
     expect_match(output$profiles, "Groupe 3")
@@ -203,4 +203,121 @@ test_that("tab 4 holds the supervised and unsupervised sub-tabs", {
   expect_match(html, "Non supervisé")
   expect_match(html, 'id="model-unsupervised-run"')
   expect_match(html, 'id="model-train"')
+})
+
+blob_rows <- function(centres, sizes, seed = 3) {
+  withr::local_seed(seed)
+  truth <- rep(seq_along(sizes), sizes)
+  x <- centres[truth, , drop = FALSE] + matrix(rnorm(ncol(centres) * sum(sizes), sd = 0.3), ncol = ncol(centres))
+  colnames(x) <- letters[seq_len(ncol(x))]
+  list(x = x, truth = truth)
+}
+
+test_that("tied groups are numbered by their first row, whatever the seed", {
+  # Blob 1 (30 rows, first), blob 2 (40 rows), blob 3 (30 rows).
+  b <- blob_rows(rbind(c(0, 0), c(10, 0), c(0, 10)), c(30, 40, 30))
+  z <- standardize_1n(b$x)
+  for (seed in 1:6) {
+    fit <- kmeans_fit(z, 3, nstart = 5, seed = seed)
+    expect_equal(as.character(fit$cluster[c(1, 31, 71)]), c("Groupe 2", "Groupe 1", "Groupe 3"))
+  }
+})
+
+test_that("choose_k leaves the shared random state untouched", {
+  withr::local_seed(1)
+  z <- matrix(rnorm(600), ncol = 2)
+  set.seed(42)
+  before <- .Random.seed
+  choose_k(z, k_max = 3, sample_size = 100, nstart = 2, seed = 4)
+  expect_identical(.Random.seed, before)
+})
+
+test_that("the silhouette is a mean, checked on an asymmetric example", {
+  # 0, 1, 2 | 10: s(0) = 1 - 1.5 / 10, s(1) = 1 - 1 / 9, s(2) = 1 - 1.5 / 8, s(10) = 0 (singleton).
+  res <- choose_k(matrix(c(0, 1, 2, 10)), k_max = 2, nstart = 5)
+  expect_equal(res$table$silhouette[2], mean(c(1 - 1.5 / 10, 1 - 1 / 9, 1 - 1.5 / 8, 0)))
+})
+
+test_that("the module computes the elbow for k = 1 to 8 on 2 000 rows and thins the plane to 3 000 points", {
+  b <- blob_rows(rbind(c(0, 0, 0), c(10, 0, 5), c(0, 10, -5)), c(2000, 1000, 500))
+  ds <- make_dataset(data.frame(b$x), c(a = "quanti", b = "quanti", c = "quanti"))
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = shiny::reactive(ds)), {
+    session$setInputs(vars = c("a", "b", "c"), k = 3, nstart = 2, seed = 1, run = 1)
+    expect_equal(result()$elbow$table$k, 1:8)
+    expect_match(output$elbow_note, "Calculés sur 2 000 lignes")
+    session$setInputs(axis_x = "Axe 1", axis_y = "Axe 2", colour = CLUSTER_COLUMN)
+    expect_no_error(output$individuals)
+    expect_match(output$individuals_note, "Affichage de 3 000 lignes")
+  })
+})
+
+test_that("profiles and crossing use the complete rows when some rows are excluded", {
+  b <- blob_rows(rbind(c(0, 0, 0), c(10, 0, 5), c(0, 10, -5)), c(50, 30, 20))
+  x <- b$x
+  x[c(1:10, 51:55), "a"] <- NA
+  data <- data.frame(x, kind = factor(c("p", "q", "r")[b$truth]))
+  ds <- make_dataset(data, c(a = "quanti", b = "quanti", c = "quanti", kind = "quali"))
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = shiny::reactive(ds)), {
+    session$setInputs(vars = c("a", "b", "c"), k = 3, nstart = 5, seed = 1, run = 1)
+    session$setInputs(axis_x = "Axe 1", axis_y = "Axe 2", colour = CLUSTER_COLUMN, cross = "kind")
+    expect_match(output$cross_indices, "85 cas complets. χ² = 170,0, C de Cramér = 1,000.")
+    keep <- stats::complete.cases(x)
+    expect_equal(result()$profiles$b, as.vector(tapply(x[keep, "b"], b$truth[keep], function(v) sum(v) / length(v))))
+    session$setInputs(cross = "b")
+    expect_match(output$cross_table, "Moyenne")
+    expect_match(output$cross_indices, "Rapport de corrélation c = ")
+  })
+})
+
+test_that("too few distinct rows and out of range settings give a message", {
+  data <- data.frame(a = rep(c(1, 2, 3), 10), b = rep(c(5, 1, 2), 10))
+  ds <- make_dataset(data, c(a = "quanti", b = "quanti"))
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = shiny::reactive(ds)), {
+    session$setInputs(vars = c("a", "b"), k = 3, nstart = 2, seed = 1, run = 1)
+    expect_error(output$info, "plus de 3 lignes distinctes")
+    session$setInputs(k = 11, run = 2)
+    expect_error(output$info, "Réglages invalides")
+    # A valid run first, so that the message below cannot be the previous one.
+    session$setInputs(k = 2, nstart = 2, run = 3)
+    expect_no_error(output$info)
+    session$setInputs(nstart = 0, run = 4)
+    expect_error(output$info, "Réglages invalides")
+  })
+})
+
+test_that("the module passes the chosen seed and nstart to the k-means", {
+  withr::local_seed(11)
+  x <- matrix(rnorm(400 * 3), ncol = 3, dimnames = list(NULL, c("a", "b", "c")))
+  ds <- make_dataset(data.frame(x), c(a = "quanti", b = "quanti", c = "quanti"))
+  z <- standardize_1n(x)
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = shiny::reactive(ds)), {
+    for (seed in c(2, 5)) {
+      session$setInputs(vars = c("a", "b", "c"), k = 5, nstart = 1, seed = seed, run = seed)
+      expect_identical(result()$km$cluster, kmeans_fit(z, 5, nstart = 1, seed = seed)$cluster)
+    }
+  })
+})
+
+test_that("plane_points keeps each point with the colour of its own row", {
+  scores <- cbind(`Axe 1` = c(10, 20, 30, 40), `Axe 2` = c(1, 2, 3, 4))
+  colour <- factor(c("a", "b", "c", "d"))
+  p <- plane_points(scores, "Axe 2", "Axe 1", c(2, 4), colour)
+  expect_equal(p$x, c(2, 4))
+  expect_equal(p$y, c(20, 40))
+  expect_equal(as.character(p$colour), c("b", "d"))
+  expect_null(plane_points(scores, "Axe 1", "Axe 2", 1:2)$colour)
+})
+
+test_that("the elbow note says when nothing is sampled, and the elbow reaches the chosen k", {
+  b <- blob_rows(rbind(c(0, 0), c(10, 0), c(0, 10)), c(30, 30, 30))
+  x <- b$x
+  x[1, "a"] <- NA
+  ds <- make_dataset(data.frame(x), c(a = "quanti", b = "quanti"))
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = shiny::reactive(ds)), {
+    session$setInputs(vars = c("a", "b"), k = 10, nstart = 2, seed = 1, run = 1)
+    expect_match(output$elbow_note, "Calculés sur les 89 lignes complètes.")
+    expect_false(grepl("tirées", output$elbow_note))
+    expect_equal(result()$elbow$table$k, 1:10)
+    expect_match(output$info, "89 lignes complètes sur 2 variables, 1 ligne exclue")
+  })
 })
