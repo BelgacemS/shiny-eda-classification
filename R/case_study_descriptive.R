@@ -139,9 +139,10 @@ variable_glossary <- function(main_vars, ablation_vars) {
 # (data-raw/02_prepare_baac.R, sample_fraction).
 SAMPLE_FRACTION <- 0.07
 
-# Share of missing vma by year (%) in the full table, 2019 to 2023, the shift
-# described in data-raw/model_vars.R.
-VMA_NA_PCT <- c(`2019` = 1.50, `2020` = 1.52, `2021` = 1.50, `2022` = 1.53, `2023` = 3.50)
+# Share of missing vma by year (%) in the full table, the shift of 2023
+# described in data-raw/model_vars.R, and 2024 (an explanatory variable, read
+# without the labels).
+VMA_NA_PCT <- c(`2019` = 1.50, `2020` = 1.52, `2021` = 1.50, `2022` = 1.53, `2023` = 3.50, `2024` = 2.88)
 
 # Users and share of grave by year in the full table (692 784 users), printed by
 # data-raw/02_prepare_baac.R ("Share of grave by year"). The sample holds 7 % of
