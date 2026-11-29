@@ -499,7 +499,8 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
       spec <- final()$specs$main
       logistic <- spec$logistic
       logistic$term <- pretty_term(logistic$term, spec$vars)
-      logistic_table(logistic, n_top = 15)
+      fitted <- if (chosen_balance(spec)[["glm"]] == "weights") "logistique pondérée" else "logistique sans rééquilibrage"
+      logistic_table(logistic, n_top = 15, beta_source = fitted)
     }, align = "lrrrrrl")
     output$logistic_text <- renderUI({
       spec <- final()$specs$main
@@ -617,10 +618,10 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
           tags$li(sprintf(paste("Codage : le changement de codage de secu3 en 2024 a été vu à la préparation des",
                                 "données, sur les variables explicatives et sans regarder la cible ; les indicateurs",
                                 "d'équipement reposent sur le guide de codification. La part de valeurs manquantes",
-                                "de vma, d'environ %s %% chaque année de 2019 à 2022, passe à %s %% en 2023 ; ces",
-                                "valeurs sont imputées par la médiane de l'entraînement."),
+                                "de vma, d'environ %s %% chaque année de 2019 à 2022, passe à %s %% en 2023 et %s %%",
+                                "en 2024, l'année de test ; ces valeurs sont imputées par la médiane de l'entraînement."),
                           format_number(max(VMA_NA_PCT[as.character(2019:2022)]), 1),
-                          format_number(VMA_NA_PCT[["2023"]], 1))),
+                          format_number(VMA_NA_PCT[["2023"]], 1), format_number(VMA_NA_PCT[["2024"]], 1))),
           tuning,
           tags$li("Calibration : les probabilités des modèles pondérés sont décalées ; elles ne se lisent pas comme un risque."),
           tags$li(paste("Les données 2025, publiées par l'ONISR le 30 octobre 2026 après le début de l'étude, ne",
