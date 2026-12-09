@@ -149,5 +149,8 @@ test_that("the bivariate module renders every pair type and the association tabl
     expect_match(output$contingency, "Total")
     expect_true(nchar(output$profiles$src) > 0)
     expect_equal(nrow(associations()), 3L)
+    shown <- associations_display(associations())
+    expect_equal(sort(unique(shown$Type)), c("Qualitative", "Quantitative"))
+    expect_equal(shown$Type[shown$Variable == "a"], "Quantitative")
   })
 })

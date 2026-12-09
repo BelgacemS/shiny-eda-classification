@@ -88,7 +88,7 @@ mod_explore_uni_server <- function(id, dataset_clean) {
     outputOptions(output, "var_type", suspendWhenHidden = FALSE)
 
     output$excluded <- renderText({
-      validate(need(length(analysed()) > 0, "Aucune variable quanti ou quali à explorer."))
+      validate(need(length(analysed()) > 0, "Aucune variable quantitative ou qualitative à explorer."))
       n <- length(column()$x)
       n_missing <- n - length(observed())
       sprintf("%d valeurs analysées, %d %s (sur %d lignes).", length(observed()), n_missing,

@@ -272,7 +272,7 @@ replay_load <- function(retype = TRUE) {
   if (retype) {
     steps <- c(steps, list(paste(
       "Onglet Données, tableau Variables : « Variables à retyper » an (année) et vma (vitesse maximale",
-      "autorisée), « Nouveau type » Qualitative (quali), « Changer le type ». Codées par des nombres, elles",
+      "autorisée), « Nouveau type » Qualitative, « Changer le type ». Codées par des nombres, elles",
       "sont lues comme quantitatives ; en qualitatives, elles donnent un profil par année et par vitesse.")))
   }
   steps

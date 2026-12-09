@@ -334,6 +334,44 @@ test_that("the French labels use keys and placeholders of the bundled DataTables
   expect_true(all(c("search", "lengthMenu", "info", "infoEmpty", "infoFiltered", "zeroRecords", "emptyTable") %in% names(DT_LANGUAGE_FR)))
 })
 
+test_that("type codes are displayed in full words", {
+  expect_equal(type_label(c("quanti", "quali", "id", "ignore")),
+               c("Quantitative", "Qualitative", "Identifiant", "Ignorée"))
+  expect_equal(type_label(character(0)), character(0))
+  expect_true(is.na(type_label("other")))
+  # The menu offers the same words, and every internal code has one.
+  expect_setequal(unname(TYPE_CHOICES), VAR_TYPES)
+  expect_false(any(grepl("(", names(TYPE_CHOICES), fixed = TRUE)))
+})
+
+test_that("the variables table shows the detected and current types in full", {
+  data <- data.frame(x = c(1.5, 2, 3), g = c("a", "b", "a"))
+  ds <- make_dataset(data, c(x = "quali", g = "quali"))
+  shown <- variables_display(ds, c(x = "quanti", g = "quali"))
+  expect_equal(shown$detected, c("Quantitative", "Qualitative"))
+  expect_equal(shown$type, c("Qualitative", "Qualitative"))
+  expect_equal(shown$variable, c("x", "g"))
+})
+
+test_that("the file picker of tab 1 is labelled in French", {
+  ui <- as.character(mod_data_ui("data"))
+  expect_match(ui, "Parcourir...", fixed = TRUE)
+  expect_match(ui, "Aucun fichier choisi", fixed = TRUE)
+  expect_false(grepl("Browse", ui, fixed = TRUE))
+})
+
+test_that("no text shown to the user abbreviates quantitative or qualitative", {
+  files <- list.files(test_path("..", "..", "R"), pattern = "\\.R$", full.names = TRUE)
+  strings <- unlist(lapply(files, function(f) {
+    p <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
+    p$text[p$token == "STR_CONST"]
+  }))
+  # Bare codes ("quanti") are internal; a string with a space is text for the user.
+  text <- strings[grepl("[[:space:]]", strings)]
+  expect_gt(length(text), 100)
+  expect_false(any(grepl("\\b(quali|quanti)\\b", text, perl = TRUE)))
+})
+
 test_that("no table sets its own language, which would bring back English labels", {
   files <- setdiff(list.files(test_path("..", "..", "R"), pattern = "\\.R$", full.names = TRUE),
                    test_path("..", "..", "R", "utils_dt.R"))

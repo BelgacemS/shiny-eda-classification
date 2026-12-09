@@ -72,11 +72,11 @@ mod_explore_bi_ui <- function(id) {
       "Liaisons avec une cible",
       br(),
       selectInput(ns("target"), "Variable cible", choices = NULL),
-      helpText("Indice selon les types : r de Pearson (quanti / quanti, entre −1 et 1),",
-               "rapport de corrélation c (quanti / quali, entre 0 et 1), C de Cramér",
-               "(quali / quali, entre 0 et 1). Ces indices ne sont pas sur la même échelle :",
-               "ne comparer les valeurs qu'à indice égal. Chaque ligne utilise les cas",
-               "complets du couple."),
+      helpText("Indice selon les types : r de Pearson (deux quantitatives, entre −1 et 1),",
+               "rapport de corrélation c (une quantitative et une qualitative, entre 0 et 1),",
+               "C de Cramér (deux qualitatives, entre 0 et 1). Ces indices ne sont pas sur",
+               "la même échelle : ne comparer les valeurs qu'à indice égal. Chaque ligne",
+               "utilise les cas complets du couple."),
       DT::DTOutput(ns("associations"))
     )
   )
@@ -300,9 +300,8 @@ mod_explore_bi_server <- function(id, dataset_clean) {
 
     output$associations <- DT::renderDT({
       t <- associations()
-      validate(need(nrow(t) > 0, "Aucune autre variable quanti ou quali."))
-      shown <- data.frame(Variable = t$variable, Type = t$type, Indice = t$index,
-                          Valeur = t$value, `Cas complets` = t$n, check.names = FALSE)
+      validate(need(nrow(t) > 0, "Aucune autre variable quantitative ou qualitative."))
+      shown <- associations_display(t)
       DT::formatRound(
         DT::datatable(shown, rownames = FALSE, selection = "none",
                       options = list(pageLength = 25, scrollX = TRUE)),
@@ -318,4 +317,10 @@ thin_indices <- function(n, max_points) {
     return(seq_len(n))
   }
   unique(round(seq(1, n, length.out = max_points)))
+}
+
+# Association table as displayed: one row per variable, type written in full.
+associations_display <- function(t) {
+  data.frame(Variable = t$variable, Type = type_label(t$type), Indice = t$index,
+             Valeur = t$value, `Cas complets` = t$n, check.names = FALSE)
 }

@@ -7,7 +7,8 @@
 NO_SAMPLE <- "L'échantillon BAAC (data/accidents_sample.rds) est absent : la partie descriptive n'est pas disponible."
 NO_RESULTS <- "Les résultats des modèles (data/final_models.rds) sont absents : la partie modèles n'est pas disponible."
 
-prose <- function(...) div(style = "max-width: 900px;", ...)
+# Centred reading column: wide enough for the plots, short enough lines for the text.
+prose <- function(...) div(style = "max-width: 1100px; margin: 0 auto;", ...)
 pct <- function(x) format_number(x, 1)
 
 # Model names with their article, for the sentences of the tab.
