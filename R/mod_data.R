@@ -5,8 +5,19 @@ SEP_CHOICES <- c("Automatique" = "auto", "Virgule" = ",", "Point-virgule" = ";",
 
 NA_CODE_CHOICES <- c("NA", "N/A", ".", "?", "-1", "0")
 
-TYPE_CHOICES <- c("Quantitative (quanti)" = "quanti", "Qualitative (quali)" = "quali",
-                  "Identifiant (id)" = "id", "Ignorée (ignore)" = "ignore")
+TYPE_CHOICES <- c("Quantitative" = "quanti", "Qualitative" = "quali",
+                  "Identifiant" = "id", "Ignorée" = "ignore")
+
+# Label shown for a type code (the codes stay internal).
+type_label <- function(type) unname(names(TYPE_CHOICES)[match(type, TYPE_CHOICES)])
+
+# Variables table of tab 1 as displayed: types written in full.
+variables_display <- function(dataset, detected) {
+  table <- summarize_variables(dataset, detected)
+  table$detected <- type_label(table$detected)
+  table$type <- type_label(table$type)
+  table
+}
 
 # Rarely changed options, in an HTML <details> element closed at start: the
 # main path stays visible. The inputs inside are bound and sent to the server
@@ -26,7 +37,8 @@ mod_data_ui <- function(id) {
   sidebarLayout(
     sidebarPanel(
       fileInput(ns("file"), "Fichier CSV ou TSV",
-                accept = c(".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values")),
+                accept = c(".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values"),
+                buttonLabel = "Parcourir...", placeholder = "Aucun fichier choisi"),
       advanced_options(
         label = "Options avancées : séparateur, encodage, valeurs manquantes",
         helpText("Les valeurs par défaut conviennent à un CSV ordinaire."),
@@ -63,7 +75,7 @@ mod_data_ui <- function(id) {
             column(3, br(), actionButton(ns("type_apply"), "Changer le type"))
           ),
           helpText("Un changement de type repart des données lues : passer une",
-                   "variable en quali puis de nouveau en quanti ne perd aucune valeur.")
+                   "variable en qualitative puis de nouveau en quantitative ne perd aucune valeur.")
         ),
         tabPanel("Aperçu", DT::DTOutput(ns("preview")))
       )
@@ -204,7 +216,7 @@ mod_data_server <- function(id, baac_sample) {
     output$variables <- DT::renderDT({
       ds <- dataset()
       req(validate_dataset(ds), source_data())
-      table <- summarize_variables(ds, source_data()$detected)
+      table <- variables_display(ds, source_data()$detected)
       DT::formatRound(
         DT::datatable(
           table, rownames = FALSE, selection = "none",

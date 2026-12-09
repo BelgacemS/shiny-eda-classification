@@ -114,7 +114,7 @@ mod_preprocess_ui <- function(id) {
       h4("Nettoyage"),
       selectizeInput(ns("drop_cols"), "Colonnes à retirer", choices = NULL, multiple = TRUE),
       checkboxInput(ns("drop_incomplete"), "Supprimer les lignes incomplètes", FALSE),
-      helpText("Une ligne est incomplète si une variable quanti ou quali y manque.",
+      helpText("Une ligne est incomplète si une variable quantitative ou qualitative y manque.",
                "Ces deux opérations ne s'apprennent pas : elles valent pour tous les onglets."),
       textOutput(ns("clean_info")),
       hr(),
@@ -128,9 +128,9 @@ mod_preprocess_ui <- function(id) {
       selectInput(ns("outlier_action"), "Outliers : traitement", OUTLIER_ACTIONS),
       helpText("« Signaler » ne modifie pas les données : les outliers se lisent dans le",
                "tableau de l'onglet Valeurs aberrantes."),
-      selectInput(ns("impute_quanti"), "Imputation des variables quanti", IMPUTE_QUANTI,
+      selectInput(ns("impute_quanti"), "Imputation des variables quantitatives", IMPUTE_QUANTI,
                   selected = DEFAULT_IMPUTE$quanti),
-      selectInput(ns("impute_quali"), "Imputation des variables quali", IMPUTE_QUALI,
+      selectInput(ns("impute_quali"), "Imputation des variables qualitatives", IMPUTE_QUALI,
                   selected = DEFAULT_IMPUTE$quali),
       helpText("Par défaut, médiane et modalité la plus fréquente : un entraînement marche",
                "sans passer par cet onglet. « Aucune » laisse les valeurs manquantes, que les",
@@ -210,7 +210,7 @@ mod_preprocess_server <- function(id, dataset) {
 
     output$outlier_info <- renderText({
       table <- outliers()
-      validate(need(nrow(table) > 0, "Aucune variable quanti."))
+      validate(need(nrow(table) > 0, "Aucune variable quantitative."))
       n <- nrow(dataset_clean()$data)
       flagged <- attr(table, "rows_flagged")
       sprintf("%d lignes sur %d (%s %%) ont au moins un outlier : « Supprimer » les retirerait si tout le jeu servait d'entraînement.",

@@ -323,7 +323,7 @@ test_that("the descriptive sentences give the right figures", {
     expect_has(plain(output$q3_detail), num(sqrt(mean((x - mean(x))^2))))
     expect_has(plain(output$q3_replay), "Variable X age (âge), Variable Y grave (usager grave)")
     session$setInputs(q3_var = "vma")
-    expect_has(plain(output$q3_replay), "« Variables à retyper » an (année) et vma (vitesse maximale autorisée), « Nouveau type » Qualitative (quali)")
+    expect_has(plain(output$q3_replay), "« Variables à retyper » an (année) et vma (vitesse maximale autorisée), « Nouveau type » Qualitative, « Changer le type »")
     expect_has(plain(output$q3_replay), "Variable X vma (vitesse maximale autorisée), Variable Y grave (usager grave)")
     session$setInputs(q3_var = "catr")
     expect_false(grepl("retyper", plain(output$q3_replay)))
@@ -412,9 +412,7 @@ test_that("every variable quoted has its meaning, and the text says qualitative 
       texts <- c(texts, plain(output[[o]]))
     }
     texts <- c(texts, plain(htmltools::renderTags(mod_case_study_ui("cs"))$html))
-    # "Qualitative (quali)" is the label of tab 1; anything else says the word in full.
-    stripped <- gsub("Qualitative (quali)", "", paste(texts, collapse = " "), fixed = TRUE)
-    expect_false(grepl("\\b(quali|quanti)\\b", stripped, perl = TRUE))
+    expect_false(grepl("\\b(quali|quanti)\\b", paste(texts, collapse = " "), perl = TRUE))
     expect_has(plain(output$logistic_table), "ceinture (secu_ceinture) : non")
     # beta comes from the chosen (weighted) fit, the odds ratio from the fit without rebalancing.
     expect_has(plain(output$logistic_table), "Coefficient β (logistique pondérée)")
