@@ -344,6 +344,21 @@ test_that("type codes are displayed in full words", {
   expect_false(any(grepl("(", names(TYPE_CHOICES), fixed = TRUE)))
 })
 
+test_that("the type menu shows the labels and sends the internal codes", {
+  ui <- as.character(mod_data_ui("data"))
+  select <- regmatches(ui, regexpr('<select id="data-type_new".*?</select>', ui))
+  values <- regmatches(select, gregexpr('(?<=value=")[^"]+', select, perl = TRUE))[[1]]
+  labels <- regmatches(select, gregexpr('(?<=>)[^<]+(?=</option>)', select, perl = TRUE))[[1]]
+  expect_equal(values, VAR_TYPES)
+  expect_equal(labels, type_label(VAR_TYPES))
+})
+
+test_that("tabs 1 and 3 build their displayed tables with the full type labels", {
+  # DT sends its data apart from the widget, out of reach of testServer.
+  expect_true(grepl("variables_display(", paste(deparse(mod_data_server), collapse = " "), fixed = TRUE))
+  expect_true(grepl("associations_display(", paste(deparse(mod_explore_bi_server), collapse = " "), fixed = TRUE))
+})
+
 test_that("the variables table shows the detected and current types in full", {
   data <- data.frame(x = c(1.5, 2, 3), g = c("a", "b", "a"))
   ds <- make_dataset(data, c(x = "quali", g = "quali"))
@@ -360,7 +375,7 @@ test_that("the file picker of tab 1 is labelled in French", {
   expect_false(grepl("Browse", ui, fixed = TRUE))
 })
 
-test_that("no text shown to the user abbreviates quantitative or qualitative", {
+test_that("no text shown to the user uses a type code", {
   files <- list.files(test_path("..", "..", "R"), pattern = "\\.R$", full.names = TRUE)
   strings <- unlist(lapply(files, function(f) {
     p <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
@@ -369,7 +384,7 @@ test_that("no text shown to the user abbreviates quantitative or qualitative", {
   # Bare codes ("quanti") are internal; a string with a space is text for the user.
   text <- strings[grepl("[[:space:]]", strings)]
   expect_gt(length(text), 100)
-  expect_false(any(grepl("\\b(quali|quanti)\\b", text, perl = TRUE)))
+  expect_false(any(grepl("\\b(quali|quanti|id|ignore)\\b", text, perl = TRUE)))
 })
 
 test_that("no table sets its own language, which would bring back English labels", {

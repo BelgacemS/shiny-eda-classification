@@ -428,6 +428,12 @@ test_that("every variable quoted has its meaning, and the text says qualitative 
   })
 })
 
+test_that("the reading column of tab 5 is centred and 1100 px wide in every sub-tab", {
+  ui <- as.character(mod_case_study_ui("cs"))
+  expect_equal(lengths(regmatches(ui, gregexpr("max-width: 1100px; margin: 0 auto;", ui, fixed = TRUE))), 6L)
+  expect_false(grepl("max-width: 900px", ui, fixed = TRUE))
+})
+
 test_that("the static replay steps retype an and vma where the figure needs it", {
   html <- plain(htmltools::renderTags(mod_case_study_ui("cs"))$html)
   # Q1 by year and the Q3 table need the retype; the other static boxes do not.

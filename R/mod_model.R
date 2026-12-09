@@ -26,7 +26,7 @@ mod_supervised_ui <- function(ns) {
       selectInput(ns("target"), "Variable cible (qualitative)", choices = NULL),
       selectInput(ns("positive"), "Modalité positive (codée 1)", choices = NULL),
       selectizeInput(ns("predictors"), "Variables explicatives", choices = NULL, multiple = TRUE),
-      helpText("Les variables de type identifiant ou ignorée ne sont pas proposées. Retirer",
+      helpText("Les identifiants et les variables ignorées ne sont pas proposés. Retirer",
                "toute variable dérivée de la cible : elle donnerait une prédiction parfaite",
                "et trompeuse."),
       numericInput(ns("sample_size"), "Taille de l'échantillon (lignes)", value = 20000,
