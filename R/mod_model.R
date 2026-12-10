@@ -44,7 +44,7 @@ mod_supervised_ui <- function(ns) {
       checkboxGroupInput(ns("models"), "Modèles", stats::setNames(names(MODEL_LABELS), MODEL_LABELS),
                          selected = names(MODEL_LABELS)),
       radioButtons(ns("balance"), "Rééquilibrage de l'entraînement", BALANCE_CHOICES),
-      help_more("Appliqué à l'entraînement seul, après la recette.",
+      help_more("Appliqué à l'entraînement seul, après la préparation.",
                 "La validation et le test gardent la vraie répartition. Ces corrections déplacent surtout",
                 "les probabilités et donc le seuil, souvent sans gain d'AUC (van den Goorbergh et al., 2022)."),
       advanced_options(
@@ -69,10 +69,10 @@ mod_supervised_ui <- function(ns) {
       tableOutput(ns("distribution")),
       uiOutput(ns("messages")),
       h4("Validation interne : seuils et comparaison"),
-      helpText("La recette de l'onglet Prétraitement est ajustée sur l'entraînement seul.",
-               "Chaque seuil part du F1 maximal sur la validation interne et se règle au curseur ;",
-               "un individu est prédit positif quand sa probabilité atteint le seuil.",
-               "L'AUC ne dépend pas du seuil : c'est le critère principal de comparaison."),
+      help_more(paste("Chaque seuil part du F1 maximal sur la validation et se règle au curseur. L'AUC",
+                      "ne dépend pas du seuil : c'est le critère principal de comparaison."),
+                "La préparation de l'onglet Prétraitement est ajustée sur l'entraînement seul. Un",
+                "individu est prédit positif quand sa probabilité atteint le seuil."),
       uiOutput(ns("thresholds")),
       tableOutput(ns("metrics")),
       plotOutput(ns("roc_valid"), height = "380px"),
@@ -99,7 +99,7 @@ mod_supervised_ui <- function(ns) {
       help_more(paste("Calculée après « Évaluer sur le test » : plus l'AUC baisse quand on mélange",
                       "une variable, plus elle compte."),
                 "Calcul sur un sous-échantillon du test, en permutant une variable d'origine (avant la",
-                "recette). Une variable corrélée à une autre peut paraître peu importante, l'autre gardant",
+                "préparation). Une variable corrélée à une autre peut paraître peu importante, l'autre gardant",
                 "l'information, et la permutation crée des combinaisons irréalistes (Hooker et al., 2021).",
                 label = "Comment lire ces importances"),
       textOutput(ns("importance_info")),
@@ -358,13 +358,16 @@ mod_model_server <- function(id, dataset_clean, recipe) {
       req(imp, imp$logistic)
       tagList(
         h5("Régression logistique : coefficients standardisés et odds ratios"),
-        helpText("|β| × s : valeur absolue du coefficient multipliée par l'écart-type (1/n) de la",
-                 "colonne dans l'entraînement après la recette. Odds ratios et IC à 95 % (Wald) sur le",
+        help_more(paste("|β| × s compare l'effet des variables entre elles ; un odds ratio supérieur à 1",
+                        "va avec une probabilité plus haute de la modalité positive."),
+                 "|β| × s : valeur absolue du coefficient multipliée par l'écart-type (1/n) de la",
+                 "colonne dans l'entraînement après la préparation. Odds ratios et IC à 95 % (Wald) sur le",
                  "modèle sans pondération ni rééchantillonnage ; ces IC supposent des observations",
                  "indépendantes (faux si plusieurs individus d'un même groupe). « Séparation probable » :",
                  "indicatrice dont l'erreur standard de Wald dépasse 5 dans le modèle entraîné (celui des",
                  "coefficients β), coefficient non interprétable (modalité rare, ou séparée par le",
-                 "rééchantillonnage) ; regrouper les modalités rares dans l'onglet Prétraitement."),
+                 "rééchantillonnage) ; regrouper les modalités rares dans l'onglet Prétraitement.",
+                 label = "Comment lire ce tableau"),
         tableOutput(session$ns("logistic_table"))
       )
     })

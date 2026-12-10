@@ -71,7 +71,6 @@ mod_data_ui <- function(id) {
       uiOutput(ns("baac_ui"))
     ),
     mainPanel(
-      uiOutput(ns("welcome")),
       textOutput(ns("dims")),
       tabsetPanel(
         tabPanel(
@@ -217,11 +216,6 @@ mod_data_server <- function(id, baac_sample) {
       })
     })
 
-    output$welcome <- renderUI({
-      if (!is.null(dataset())) return(NULL)
-      welcome_panel()
-    })
-
     output$dims <- renderText({
       req(validate_dataset(dataset()))
       format_dims(dataset()$data)
@@ -251,29 +245,4 @@ mod_data_server <- function(id, baac_sample) {
 
     reactive(dataset())
   })
-}
-
-# Shown in tab 1 until a file is loaded: what the app does and in which order.
-welcome_panel <- function() {
-  div(
-    class = "well welcome",
-    h3("Bienvenue", style = "margin-top: 0;"),
-    p("Cette application charge un fichier CSV ou TSV, le prépare, l'explore et entraîne des",
-      "modèles de classification. Les onglets se suivent dans l'ordre :"),
-    tags$ol(
-      tags$li(tags$strong("Données :"), "charger un fichier avec « Parcourir... » et vérifier le type de",
-              "chaque variable (quantitative, qualitative, identifiant ou ignorée)."),
-      tags$li(tags$strong("Prétraitement :"), "régler le nettoyage (valeurs manquantes, valeurs aberrantes,",
-              "modalités rares, normalisation)."),
-      tags$li(tags$strong("Exploration :"), "statistiques et graphiques d'une variable, puis d'un couple de",
-              "variables."),
-      tags$li(tags$strong("Modélisation :"), "choisir la variable à prédire, entraîner les modèles, puis les",
-              "évaluer sur le test ; le sous-onglet « Non supervisé » propose une analyse en composantes",
-              "principales (ACP) et des groupes (k-means), sans variable à prédire.")
-    ),
-    p(tags$strong("Pour essayer tout de suite :"), "le bouton « Charger l'échantillon BAAC », dans le panneau",
-      "latéral, charge un échantillon des accidents corporels de la circulation routière en France (2019 à 2024)."),
-    p("L'onglet « Étude de cas » présente l'analyse de ces accidents, faite avec cette application.",
-      style = "margin-bottom: 0;")
-  )
 }

@@ -31,8 +31,9 @@ mod_explore_bi_ui <- function(id) {
           conditionalPanel(
             is_pair("qq"),
             tableOutput(ns("indices_qq")),
-            helpText("Covariance et variances en 1/n. Droite des moindres carrés y = â x + b̂,",
-                     "avec â = s_XY / s_X² et b̂ = ȳ − â x̄."),
+            help_more("r de Pearson entre −1 et 1 : plus il est loin de 0, plus le lien linéaire est fort.",
+                      "Covariance et variances en 1/n. Droite des moindres carrés y = â x + b̂,",
+                      "avec â = s_XY / s_X² et b̂ = ȳ − â x̄.", label = "Formules"),
             tabsetPanel(
               tabPanel("Nuage et droite de régression",
                        plotOutput(ns("scatter"), height = "380px"),
@@ -46,9 +47,10 @@ mod_explore_bi_ui <- function(id) {
           conditionalPanel(
             is_pair("nc"),
             tableOutput(ns("indices_nc")),
-            helpText("Rapport de corrélation c = s_E / s_Y, variances en 1/n : s_E² variance",
-                     "des moyennes de groupes (inter), s_R² moyenne des variances de groupes",
-                     "(intra), s_E² + s_R² = s_Y²."),
+            help_more("Rapport de corrélation c entre 0 (aucun lien) et 1 (les groupes expliquent tout).",
+                      "c = s_E / s_Y, variances en 1/n : s_E² variance des moyennes de groupes",
+                      "(inter), s_R² moyenne des variances de groupes (intra), s_E² + s_R² = s_Y².",
+                      label = "Formules"),
             plotOutput(ns("boxes"), height = "380px"),
             tableOutput(ns("groups"))
           ),
@@ -58,8 +60,9 @@ mod_explore_bi_ui <- function(id) {
             tableOutput(ns("contingency")),
             tableOutput(ns("indices_cc")),
             textOutput(ns("chi2_warning")),
-            helpText("Φ² = χ² / n, T de Tschuprow = √(Φ² / √((r − 1)(c − 1))),",
-                     "C de Cramér = √(Φ² / (min(r, c) − 1))."),
+            help_more("T de Tschuprow et C de Cramér vont de 0 (aucun lien) à 1.",
+                      "Φ² = χ² / n, T de Tschuprow = √(Φ² / √((r − 1)(c − 1))),",
+                      "C de Cramér = √(Φ² / (min(r, c) − 1)).", label = "Formules"),
             plotOutput(ns("profiles"), height = "380px"),
             h4("Profils des lignes (%)"),
             tableOutput(ns("profile_table"))
@@ -72,11 +75,10 @@ mod_explore_bi_ui <- function(id) {
       "Liaisons avec une cible",
       br(),
       selectInput(ns("target"), "Variable cible", choices = NULL),
-      helpText("Indice selon les types : r de Pearson (deux quantitatives, entre −1 et 1),",
-               "rapport de corrélation c (une quantitative et une qualitative, entre 0 et 1),",
-               "C de Cramér (deux qualitatives, entre 0 et 1). Ces indices ne sont pas sur",
-               "la même échelle : ne comparer les valeurs qu'à indice égal. Chaque ligne",
-               "utilise les cas complets du couple."),
+      help_more("Un indice par variable selon son type : ne comparer les valeurs qu'à indice égal.",
+                "r de Pearson (deux quantitatives, entre −1 et 1), rapport de corrélation c (une",
+                "quantitative et une qualitative, entre 0 et 1), C de Cramér (deux qualitatives, entre",
+                "0 et 1). Chaque ligne utilise les cas complets du couple."),
       DT::DTOutput(ns("associations"))
     )
   )

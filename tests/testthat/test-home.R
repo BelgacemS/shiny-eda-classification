@@ -1,0 +1,26 @@
+test_that("the home tab comes first and opens with the app", {
+  app <- shiny::shinyAppDir(test_path("..", ".."))
+  page <- as.character(app$httpHandler(list(PATH_INFO = "/", REQUEST_METHOD = "GET",
+                                            QUERY_STRING = "", rook.input = NULL))$content)
+  tabs <- regmatches(page, gregexpr('data-value="[^"]+"', page))[[1]]
+  expect_equal(sub('data-value="([^"]+)"', "\\1", tabs[1]), "Accueil")
+  expect_match(page, '<li class="active">\\s*<a href="#[^"]+" data-toggle="tab" data-bs-toggle="tab" data-value="Accueil"',
+               perl = TRUE)
+})
+
+test_that("the home tab explains each tab in order and how to try the app", {
+  html <- as.character(home_ui())
+  steps <- c("Données :", "Prétraitement :", "Exploration :", "Modélisation :")
+  at <- vapply(steps, function(s) regexpr(s, html, fixed = TRUE)[1], numeric(1))
+  expect_true(all(at > 0))
+  expect_false(is.unsorted(at))
+  for (text in c("Essayer en une minute", "Charger l'échantillon BAAC", "Refaire les modèles dans l'app",
+                 "Étude de cas", "Non supervisé")) {
+    expect_match(html, text, fixed = TRUE)
+  }
+})
+
+test_that("tab 1 no longer carries the welcome block", {
+  expect_false(grepl("Bienvenue", as.character(mod_data_ui("data")), fixed = TRUE))
+  expect_false(exists("welcome_panel"))
+})
