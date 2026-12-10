@@ -15,7 +15,8 @@ test_that("the home tab explains each tab in order and how to try the app", {
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))
   for (text in c("Essayer en une minute", "Charger l'échantillon BAAC", "Refaire les modèles dans l'app",
-                 "Étude de cas", "Non supervisé")) {
+                 "Étude de cas", "Non supervisé", "sous-onglet Univariée", "« Entraîner »",
+                 "« Évaluer sur le test »", "présente l'analyse de ces accidents")) {
     expect_match(html, text, fixed = TRUE)
   }
 })

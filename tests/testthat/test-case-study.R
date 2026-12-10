@@ -500,6 +500,9 @@ test_that("the model sentences read the right variants and intervals", {
     expect_true(all(c("an", "grav", "col", "choc", "obs", "obsm", "lum") %in% removed))
     expect_false(any(c("catu", "grave", "Num_Acc", "agg", "age") %in% removed))
     expect_has(t6, "« Modalités rares : seuil de regroupement » 0.5 (avec un point)")
+    # The replay quotes the label that tab 2 really shows.
+    label <- sub(".*Onglet Prétraitement : « ([^»]+) ».*", "\\1", t6)
+    expect_match(as.character(mod_preprocess_ui("p")), label, fixed = TRUE)
     expect_has(t6, "« Rééquilibrage de l'entraînement » Pondération des classes")
     expect_has(t6, "l'ordre des modèles peut changer")
     expect_has(t6, "grav en particulier : c'est la variable dont la cible est tirée")

@@ -130,8 +130,10 @@ mod_preprocess_ui <- function(id) {
       hr(),
       h4("3. Préparer pour les modèles"),
       helpText("Appris sur les données d'entraînement de l'onglet Modélisation, puis appliqué tel quel",
-               "au test."),
+               "à la validation et au test."),
       selectInput(ns("outlier_action"), "Valeurs aberrantes", OUTLIER_ACTIONS),
+      helpText("« Signaler » ne modifie pas les données : les valeurs aberrantes se lisent dans le",
+               "sous-onglet Valeurs aberrantes."),
       numericInput(ns("rare_pct"), "Modalités rares : seuil de regroupement (% des valeurs, 0 pour aucun)",
                    value = 0, min = 0, max = 50, step = 0.5),
       selectInput(ns("scale_method"), "Normalisation", SCALE_METHODS),
@@ -143,8 +145,6 @@ mod_preprocess_ui <- function(id) {
           sprintf("input['%s'] == 'zscore'", ns("outlier_method")),
           numericInput(ns("outlier_z"), "Seuil du z-score", value = 3, min = 1, step = 0.5)
         ),
-        helpText("« Signaler » ne modifie pas les données : les valeurs aberrantes se lisent dans le",
-                 "sous-onglet Valeurs aberrantes."),
         numericInput(ns("dummy_max_cols"), "Plafond de colonnes 0/1 par variable", value = 50,
                      min = 2, step = 1)
       )

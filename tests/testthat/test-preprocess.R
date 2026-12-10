@@ -189,6 +189,7 @@ test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
   uni <- folded(mod_explore_uni_ui("u"))
   expect_match(uni, "quantile(type = 7)", fixed = TRUE)
   expect_match(uni, "48 âges", fixed = TRUE)
+  expect_match(folded(mod_unsupervised_ui("s")), "50 % de valeurs manquantes", fixed = TRUE)
   bi <- folded(mod_explore_bi_ui("b"))
   for (formula in c("Droite des moindres carrés", "s_E² + s_R² = s_Y²", "T de Tschuprow = √",
                     "Chaque ligne utilise les cas complets du couple")) {
@@ -196,13 +197,70 @@ test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
   }
 })
 
-test_that("the modules speak of valeurs aberrantes and préparation, not outliers and recette", {
-  files <- list.files(test_path("..", "..", "R"), pattern = "^mod_.*\\.R$", full.names = TRUE)
-  strings <- unlist(lapply(files, function(f) {
-    p <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
-    p$text[p$token == "STR_CONST"]
-  }))
-  text <- strings[grepl("[[:space:]]", strings)]
-  expect_gt(length(text), 100)
-  expect_false(any(grepl("\\b(outliers?|recette)\\b", text, perl = TRUE, ignore.case = TRUE)))
+test_that("the app speaks of valeurs aberrantes and préparation, not outliers and recette", {
+  strings <- function(pattern) {
+    files <- list.files(test_path("..", "..", "R"), pattern = pattern, full.names = TRUE)
+    unlist(lapply(files, function(f) {
+      p <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
+      p$text[p$token == "STR_CONST"]
+    }))
+  }
+  # Every string of the modules, single words included (table headers, legends).
+  modules <- strings("^mod_.*\\.R$")
+  expect_gt(length(modules), 300)
+  expect_false(any(grepl("\\b(outliers?|recette)\\b", modules, perl = TRUE, ignore.case = TRUE)))
+  # Messages of the computing functions reach the user through notifications.
+  expect_false(any(grepl("\\brecette\\b", strings("^fct_.*\\.R$"), perl = TRUE, ignore.case = TRUE)))
+})
+
+test_that("tab 2 inputs start on the contract defaults", {
+  html <- htmltools::renderTags(mod_preprocess_ui("p"))$html
+  value <- function(id) {
+    as.numeric(sub('.*value="([^"]+)".*', "\\1",
+                   regmatches(html, regexpr(sprintf('<input id="p-%s"[^>]*>', id), html))))
+  }
+  selected <- function(id) {
+    select <- regmatches(html, regexpr(sprintf('(?s)<select id="p-%s".*?</select>', id), html, perl = TRUE))
+    sub('(?s).*?<option value="([^"]+)" selected>.*', "\\1", select, perl = TRUE)
+  }
+  r <- default_recipe()
+  expect_equal(value("outlier_z"), r$outliers$z)
+  expect_equal(value("rare_pct"), 100 * r$rare$threshold)
+  expect_equal(value("dummy_max_cols"), r$dummy$max_cols)
+  expect_false(grepl('<input id="p-drop_incomplete"[^>]*checked', html))
+  expect_equal(selected("outlier_action"), r$outliers$action)
+  expect_equal(selected("outlier_method"), r$outliers$method)
+  expect_equal(selected("scale_method"), r$scale$method)
+  expect_equal(selected("dummy_method"), r$dummy$method)
+  expect_equal(selected("impute_quanti"), DEFAULT_IMPUTE$quanti)
+  expect_equal(selected("impute_quali"), DEFAULT_IMPUTE$quali)
+})
+
+test_that("the z threshold of tab 2 shows only for the z-score rule", {
+  html <- htmltools::renderTags(mod_preprocess_ui("p"))$html
+  cond <- "data-display-if=\"input[&#39;p-outlier_method&#39;] == &#39;zscore&#39;\""
+  at <- regexpr(cond, html, fixed = TRUE)
+  expect_gt(at, 0)
+  expect_match(substr(html, at, at + 400), 'id="p-outlier_z"', fixed = TRUE)
+})
+
+test_that("tab 2 offers every preprocessing feature of the subject", {
+  html <- htmltools::renderTags(mod_preprocess_ui("p"))$html
+  options_of <- function(id) {
+    select <- regmatches(html, regexpr(sprintf('(?s)<select id="p-%s".*?</select>', id), html, perl = TRUE))
+    regmatches(select, gregexpr('(?<=<option value=")[^"]+', select, perl = TRUE))[[1]]
+  }
+  expect_true(all(c("median", "mean") %in% options_of("impute_quanti")))
+  expect_true(all(c("mode", "missing_level") %in% options_of("impute_quali")))
+  expect_true(all(c("tukey", "zscore") %in% options_of("outlier_method")))
+  expect_true(all(c("flag", "cap", "remove") %in% options_of("outlier_action")))
+  expect_true(all(c("standard", "minmax") %in% options_of("scale_method")))
+  expect_true(all(c("one_hot", "k_minus_1") %in% options_of("dummy_method")))
+  for (id in c("p-drop_incomplete", "p-drop_cols", "p-rare_pct", "p-outlier_table", "p-outlier_plot", "p-export")) {
+    expect_match(html, sprintf('id="%s"', id), fixed = TRUE)
+  }
+  # The note on « Signaler » sits next to the visible treatment choice, not in the folded options.
+  ui <- advanced_input_ids(mod_preprocess_ui("p"))
+  expect_false(grepl("Signaler", ui$sections, fixed = TRUE))
+  expect_match(html, "« Signaler » ne modifie pas les données", fixed = TRUE)
 })
