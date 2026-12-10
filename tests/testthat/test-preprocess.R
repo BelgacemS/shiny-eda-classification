@@ -177,7 +177,7 @@ test_that("tab 2 shows three steps and folds the rarely changed settings", {
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))
   expect_match(html, "Variables qualitatives en colonnes 0/1 (dummification)", fixed = TRUE)
-  expect_match(html, "appliqué tel quel à la validation et au test", fixed = TRUE)
+  expect_match(gsub("\\s+", " ", html), "appliqué tel quel à la validation et au test", fixed = TRUE)
 })
 
 test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
