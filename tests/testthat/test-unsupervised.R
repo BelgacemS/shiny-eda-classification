@@ -127,6 +127,46 @@ test_that("the default selection leaves out quanti columns with half of their va
   expect_equal(default_unsupervised_vars(data, types), "a")
 })
 
+test_that("a column that becomes quanti joins the selection, the user's choices stay", {
+  data <- data.frame(a = c(1, 2, 3, 4), b = c(4, 3, 2, 1), c = c(1, 5, 2, 8),
+                     d = c(NA, NA, NA, 1), g = c("x", "y", "x", "y"))
+  before <- c(a = "quanti", b = "quanti", c = "quali", d = "quali", g = "quali")
+  after <- c(a = "quanti", b = "quanti", c = "quanti", d = "quanti", g = "quali")
+  # First update: the default rule.
+  expect_equal(unsupervised_selection(NULL, NULL, data, before), c("a", "b"))
+  # b left out by the user stays out; c, now quanti, joins; d, 75 % missing, does not.
+  expect_equal(unsupervised_selection("a", c("a", "b"), data, after), c("a", "c"))
+  # Same types: the selection is kept as is.
+  expect_equal(unsupervised_selection("b", c("a", "b", "c", "d"), data, after), "b")
+  # A column no longer quanti leaves the selection.
+  expect_equal(unsupervised_selection(c("a", "c"), c("a", "b", "c", "d"), data, before), "a")
+  # Nothing left: back to the default.
+  expect_equal(unsupervised_selection(character(0), c("a", "b", "c", "d"), data, after), c("a", "b", "c"))
+  expect_equal(unsupervised_selection("g", c("a", "b"), data, before), c("a", "b"))
+})
+
+test_that("the module adds a column that became quanti to the selection it sends", {
+  sent <- list()
+  testthat::local_mocked_bindings(
+    updateSelectizeInput = function(session, inputId, ..., selected = NULL) {
+      if (inputId == "vars") sent[[length(sent) + 1]] <<- selected
+    },
+    .package = "shiny"
+  )
+  data <- data.frame(a = c(1, 2, 3, 4), b = c(4, 3, 2, 1), v = c("1,5", "2,5", "0,5", "3,5"))
+  ds <- shiny::reactiveVal(make_dataset(data, c(a = "quanti", b = "quanti", v = "quali")))
+  shiny::testServer(mod_unsupervised_server, args = list(dataset_clean = ds), {
+    session$flushReact()
+    expect_equal(sent[[length(sent)]], c("a", "b"))
+    session$setInputs(vars = "a")
+    # Decimal mark switched to the comma in tab 1: v is read as a number.
+    data$v <- c(1.5, 2.5, 0.5, 3.5)
+    ds(make_dataset(data, c(a = "quanti", b = "quanti", v = "quanti")))
+    session$flushReact()
+    expect_equal(sent[[length(sent)]], c("a", "v"))
+  })
+})
+
 test_that("unsupervised_data keeps the complete cases of non-constant quanti columns", {
   data <- data.frame(x = c(1, 2, NA, 4, 5), y = c(2, 2, 2, 2, 2), z = c(5, 3, 1, NA, 0),
                      g = factor(c("a", "b", "a", "b", "a")))
