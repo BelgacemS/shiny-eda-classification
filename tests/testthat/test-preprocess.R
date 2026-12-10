@@ -177,6 +177,7 @@ test_that("tab 2 shows three steps and folds the rarely changed settings", {
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))
   expect_match(html, "Variables qualitatives en colonnes 0/1 (dummification)", fixed = TRUE)
+  expect_match(html, "appliqué tel quel à la validation et au test", fixed = TRUE)
 })
 
 test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
@@ -190,6 +191,7 @@ test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
   expect_match(uni, "quantile(type = 7)", fixed = TRUE)
   expect_match(uni, "48 âges", fixed = TRUE)
   expect_match(folded(mod_unsupervised_ui("s")), "50 % de valeurs manquantes", fixed = TRUE)
+  expect_match(folded(mod_unsupervised_ui("s")), "méthode des k-moyennes", fixed = TRUE)
   bi <- folded(mod_explore_bi_ui("b"))
   for (formula in c("Droite des moindres carrés", "s_E² + s_R² = s_Y²", "T de Tschuprow = √",
                     "Chaque ligne utilise les cas complets du couple")) {
