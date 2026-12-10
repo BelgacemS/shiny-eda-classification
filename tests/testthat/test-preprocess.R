@@ -164,3 +164,45 @@ test_that("students.csv is preprocessed and exported through the whole app", {
     expect_equal(sum(exported$Height) / 48, 0, tolerance = 1e-12)
   })
 })
+
+test_that("tab 2 shows three steps and folds the rarely changed settings", {
+  ui <- advanced_input_ids(mod_preprocess_ui("p"))
+  expect_length(ui$sections, 1)
+  expect_true(all(paste0("p-", c("outlier_method", "outlier_z", "dummy_max_cols")) %in% ui$inside))
+  expect_true(all(paste0("p-", c("drop_cols", "drop_incomplete", "impute_quanti", "impute_quali",
+                                 "outlier_action", "rare_pct", "scale_method", "dummy_method")) %in% ui$outside))
+  html <- as.character(mod_preprocess_ui("p"))
+  steps <- c("1. Retirer des colonnes ou des lignes", "2. Valeurs manquantes", "3. Préparer pour les modèles")
+  at <- vapply(steps, function(s) regexpr(s, html, fixed = TRUE)[1], numeric(1))
+  expect_true(all(at > 0))
+  expect_false(is.unsorted(at))
+  expect_match(html, "Variables qualitatives en colonnes 0/1 (dummification)", fixed = TRUE)
+})
+
+test_that("the expert notes of tabs 2 and 3 are folded, not lost", {
+  folded <- function(ui) {
+    html <- htmltools::renderTags(ui)$html
+    paste(regmatches(html, gregexpr('(?s)<details class="help-more">.*?</details>', html, perl = TRUE))[[1]],
+          collapse = " ")
+  }
+  expect_match(folded(mod_preprocess_ui("p")), "slide de C02", fixed = TRUE)
+  uni <- folded(mod_explore_uni_ui("u"))
+  expect_match(uni, "quantile(type = 7)", fixed = TRUE)
+  expect_match(uni, "48 âges", fixed = TRUE)
+  bi <- folded(mod_explore_bi_ui("b"))
+  for (formula in c("Droite des moindres carrés", "s_E² + s_R² = s_Y²", "T de Tschuprow = √",
+                    "Chaque ligne utilise les cas complets du couple")) {
+    expect_match(bi, formula, fixed = TRUE)
+  }
+})
+
+test_that("the modules speak of valeurs aberrantes and préparation, not outliers and recette", {
+  files <- list.files(test_path("..", "..", "R"), pattern = "^mod_.*\\.R$", full.names = TRUE)
+  strings <- unlist(lapply(files, function(f) {
+    p <- utils::getParseData(parse(f, keep.source = TRUE, encoding = "UTF-8"))
+    p$text[p$token == "STR_CONST"]
+  }))
+  text <- strings[grepl("[[:space:]]", strings)]
+  expect_gt(length(text), 100)
+  expect_false(any(grepl("\\b(outliers?|recette)\\b", text, perl = TRUE, ignore.case = TRUE)))
+})

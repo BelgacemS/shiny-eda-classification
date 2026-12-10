@@ -11,11 +11,13 @@ mod_unsupervised_ui <- function(id) {
   sidebarLayout(
     sidebarPanel(
       selectizeInput(ns("vars"), "Variables quantitatives", choices = NULL, multiple = TRUE),
-      helpText("Analyse en composantes principales (ACP) sur les variables quantitatives",
-               "choisies, centrées et réduites (écart-type en 1/n), et k-means (méthode des k-moyennes) sur",
-               "les mêmes variables. Les lignes où l'une d'elles manque",
-               "sont exclues ; au départ, seules les variables à moins de 50 % de valeurs manquantes",
-               "sont cochées. Pour une analyse vraiment non supervisée, ne pas y mettre la cible."),
+      help_more(paste("Cherche des groupes de lignes qui se ressemblent, sans variable à prédire :",
+                      "ne pas y mettre la cible."),
+                "Analyse en composantes principales (ACP) sur les variables quantitatives",
+                "choisies, centrées et réduites (écart-type en 1/n), et k-means (méthode des k-moyennes) sur",
+                "les mêmes variables. Les lignes où l'une d'elles manque",
+                "sont exclues ; au départ, seules les variables à moins de 50 % de valeurs manquantes",
+                "sont cochées."),
       numericInput(ns("k"), "Nombre de groupes k (k-means)", value = 3, min = 2, max = 10, step = 1),
       helpText("k entre 2 et 10."),
       advanced_options(

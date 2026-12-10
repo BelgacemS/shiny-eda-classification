@@ -111,36 +111,43 @@ mod_preprocess_ui <- function(id) {
   ns <- NS(id)
   sidebarLayout(
     sidebarPanel(
-      h4("Nettoyage"),
+      h4("1. Retirer des colonnes ou des lignes", style = "margin-top: 0;"),
       selectizeInput(ns("drop_cols"), "Colonnes à retirer", choices = NULL, multiple = TRUE),
       checkboxInput(ns("drop_incomplete"), "Supprimer les lignes incomplètes", FALSE),
-      helpText("Une ligne est incomplète si une variable quantitative ou qualitative y manque.",
-               "Ces deux opérations ne s'apprennent pas : elles valent pour tous les onglets."),
+      help_more("Vaut pour tous les onglets suivants.",
+                "Une ligne est incomplète si une variable quantitative ou qualitative y manque.",
+                "Ces deux opérations ne s'apprennent pas : elles s'appliquent telles quelles à tout le jeu."),
       textOutput(ns("clean_info")),
       hr(),
-      h4("Recette"),
-      helpText("Réglages appris sur l'entraînement dans l'onglet Modélisation."),
-      selectInput(ns("outlier_method"), "Outliers : règle", OUTLIER_METHODS),
-      conditionalPanel(
-        sprintf("input['%s'] == 'zscore'", ns("outlier_method")),
-        numericInput(ns("outlier_z"), "Seuil du z-score", value = 3, min = 1, step = 0.5)
-      ),
-      selectInput(ns("outlier_action"), "Outliers : traitement", OUTLIER_ACTIONS),
-      helpText("« Signaler » ne modifie pas les données : les outliers se lisent dans le",
-               "tableau de l'onglet Valeurs aberrantes."),
-      selectInput(ns("impute_quanti"), "Imputation des variables quantitatives", IMPUTE_QUANTI,
+      h4("2. Valeurs manquantes"),
+      selectInput(ns("impute_quanti"), "Variables quantitatives : remplacer par", IMPUTE_QUANTI,
                   selected = DEFAULT_IMPUTE$quanti),
-      selectInput(ns("impute_quali"), "Imputation des variables qualitatives", IMPUTE_QUALI,
+      selectInput(ns("impute_quali"), "Variables qualitatives : remplacer par", IMPUTE_QUALI,
                   selected = DEFAULT_IMPUTE$quali),
-      helpText("Par défaut, médiane et modalité la plus fréquente : un entraînement marche",
-               "sans passer par cet onglet. « Aucune » laisse les valeurs manquantes, que les",
-               "modèles refusent."),
-      numericInput(ns("rare_pct"), "Modalités rares : seuil (% des valeurs), 0 pour aucun",
+      help_more("Les modèles refusent les valeurs manquantes : elles sont remplacées par défaut.",
+                "Médiane et modalité la plus fréquente par défaut, pour qu'un entraînement marche sans",
+                "passer par cet onglet. « Aucune » laisse les valeurs manquantes."),
+      hr(),
+      h4("3. Préparer pour les modèles"),
+      helpText("Appris sur les données d'entraînement de l'onglet Modélisation, puis appliqué tel quel",
+               "au test."),
+      selectInput(ns("outlier_action"), "Valeurs aberrantes", OUTLIER_ACTIONS),
+      numericInput(ns("rare_pct"), "Modalités rares : seuil de regroupement (% des valeurs, 0 pour aucun)",
                    value = 0, min = 0, max = 50, step = 0.5),
       selectInput(ns("scale_method"), "Normalisation", SCALE_METHODS),
-      selectInput(ns("dummy_method"), "Dummification", DUMMY_METHODS),
-      numericInput(ns("dummy_max_cols"), "Plafond de colonnes par variable", value = 50,
-                   min = 2, step = 1)
+      selectInput(ns("dummy_method"), "Variables qualitatives en colonnes 0/1 (dummification)", DUMMY_METHODS),
+      advanced_options(
+        label = "Options avancées : règle des valeurs aberrantes, plafond de colonnes",
+        selectInput(ns("outlier_method"), "Règle de détection des valeurs aberrantes", OUTLIER_METHODS),
+        conditionalPanel(
+          sprintf("input['%s'] == 'zscore'", ns("outlier_method")),
+          numericInput(ns("outlier_z"), "Seuil du z-score", value = 3, min = 1, step = 0.5)
+        ),
+        helpText("« Signaler » ne modifie pas les données : les valeurs aberrantes se lisent dans le",
+                 "sous-onglet Valeurs aberrantes."),
+        numericInput(ns("dummy_max_cols"), "Plafond de colonnes 0/1 par variable", value = 50,
+                     min = 2, step = 1)
+      )
     ),
     mainPanel(
       tabsetPanel(
@@ -148,16 +155,19 @@ mod_preprocess_ui <- function(id) {
           "Valeurs aberrantes",
           textOutput(ns("outlier_info")),
           DT::DTOutput(ns("outlier_table")),
-          helpText("Bornes de Tukey calculées avec les quartiles de quantile(type = 7), ceux",
-                   "de geom_boxplot. La slide de C02 calcule les quartiles autrement",
-                   "(Q1 = 35 contre 36) et prolonge les moustaches jusqu'aux extrêmes."),
+          help_more(paste("Par défaut, une valeur est aberrante au-delà de 1,5 fois l'écart interquartile",
+                          "(règle de la boîte à moustaches)."),
+                    "Bornes de Tukey calculées avec les quartiles de quantile(type = 7), ceux",
+                    "de geom_boxplot. La slide de C02 calcule les quartiles autrement",
+                    "(Q1 = 35 contre 36) et prolonge les moustaches jusqu'aux extrêmes."),
           selectInput(ns("outlier_var"), "Variable affichée", choices = NULL),
           plotOutput(ns("outlier_plot"), height = "320px"),
           textOutput(ns("outlier_plot_note"))
         ),
         tabPanel(
           "Aperçu et export",
-          tags$p(tags$strong("Aperçu ajusté sur tout le jeu, la modélisation réajuste sur l'entraînement.")),
+          tags$p("Aperçu des données préparées, calculé sur tout le jeu ; l'onglet Modélisation refait ce",
+                 "calcul sur l'entraînement seul."),
           textOutput(ns("preview_info")),
           uiOutput(ns("preview_messages")),
           downloadButton(ns("export"), "Exporter en CSV"),
@@ -213,7 +223,7 @@ mod_preprocess_server <- function(id, dataset) {
       validate(need(nrow(table) > 0, "Aucune variable quantitative."))
       n <- nrow(dataset_clean()$data)
       flagged <- attr(table, "rows_flagged")
-      sprintf("%d lignes sur %d (%s %%) ont au moins un outlier : « Supprimer » les retirerait si tout le jeu servait d'entraînement.",
+      sprintf("%d lignes sur %d (%s %%) ont au moins une valeur aberrante : « Supprimer les lignes » les retirerait si tout le jeu servait d'entraînement.",
               flagged, n, format_pct(100 * flagged / max(n, 1)))
     })
 
@@ -222,7 +232,7 @@ mod_preprocess_server <- function(id, dataset) {
       req(nrow(table) > 0)
       DT::formatRound(
         DT::datatable(table, rownames = FALSE, selection = "none",
-                      colnames = c("Variable", "Borne basse", "Borne haute", "Outliers",
+                      colnames = c("Variable", "Borne basse", "Borne haute", "Valeurs aberrantes",
                                    "% des valeurs"),
                       options = list(pageLength = 10, scrollX = TRUE)),
         c("lower", "upper", "pct_outliers"), 2, mark = " ", dec.mark = ","
@@ -250,7 +260,7 @@ mod_preprocess_server <- function(id, dataset) {
         ggplot2::geom_hline(yintercept = bounds[is.finite(bounds)], linetype = "dashed") +
         ggplot2::scale_colour_manual(values = c(`FALSE` = "grey55", `TRUE` = "firebrick"),
                                      labels = c(`FALSE` = "non", `TRUE` = "oui"),
-                                     name = "Outlier") +
+                                     name = "Valeur aberrante") +
         ggplot2::labs(x = NULL, y = input$outlier_var) +
         ggplot2::theme_minimal(base_size = 14) +
         ggplot2::theme(axis.text.x = ggplot2::element_blank())
@@ -258,7 +268,7 @@ mod_preprocess_server <- function(id, dataset) {
 
     output$outlier_plot_note <- renderText({
       if (isTRUE(attr(plot_data(), "sampled"))) {
-        sprintf("Tous les outliers sont affichés, avec %d autres valeurs prises à intervalles réguliers.",
+        sprintf("Toutes les valeurs aberrantes sont affichées, avec %d autres valeurs prises à intervalles réguliers.",
                 MAX_PLOT_POINTS)
       } else {
         ""
@@ -275,13 +285,13 @@ mod_preprocess_server <- function(id, dataset) {
     output$preview_info <- renderText({
       fitted <- preview_fit()
       if (inherits(fitted, "error")) {
-        validate(paste("Recette impossible :", conditionMessage(fitted)))
+        validate(paste("Préparation impossible :", conditionMessage(fitted)))
       }
       n <- nrow(dataset_clean()$data)
-      sprintf("%d lignes, %d colonnes après la recette%s.",
+      sprintf("%d lignes, %d colonnes après la préparation%s.",
               nrow(fitted$train), ncol(fitted$train),
               if (nrow(fitted$train) < n)
-                sprintf(" (%d lignes retirées par la suppression des outliers)",
+                sprintf(" (%d lignes retirées par la suppression des valeurs aberrantes)",
                         n - nrow(fitted$train)) else "")
     })
 

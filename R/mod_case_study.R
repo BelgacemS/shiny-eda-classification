@@ -570,7 +570,7 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
       tagList(
         replay_steps(
           "Onglet Données : « Charger l'échantillon BAAC ».",
-          sprintf(paste("Onglet Prétraitement : « Modalités rares : seuil » %s (avec un point) ; garder l'imputation",
+          sprintf(paste("Onglet Prétraitement : « Modalités rares : seuil de regroupement » %s (avec un point) ; garder l'imputation",
                         "par défaut (médiane, modalité la plus fréquente)."),
                   format(100 * f$specs$main$recipe$rare_threshold)),
           "Onglet Modélisation : « Variable cible » grave, « Modalité positive » oui.",

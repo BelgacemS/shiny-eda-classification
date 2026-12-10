@@ -499,7 +499,7 @@ test_that("the model sentences read the right variants and intervals", {
     expect_has(t6, "Num_Acc (identifiant de l'accident)")
     expect_true(all(c("an", "grav", "col", "choc", "obs", "obsm", "lum") %in% removed))
     expect_false(any(c("catu", "grave", "Num_Acc", "agg", "age") %in% removed))
-    expect_has(t6, "« Modalités rares : seuil » 0.5 (avec un point)")
+    expect_has(t6, "« Modalités rares : seuil de regroupement » 0.5 (avec un point)")
     expect_has(t6, "« Rééquilibrage de l'entraînement » Pondération des classes")
     expect_has(t6, "l'ordre des modèles peut changer")
     expect_has(t6, "grav en particulier : c'est la variable dont la cible est tirée")
