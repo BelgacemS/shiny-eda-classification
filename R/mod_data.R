@@ -128,6 +128,9 @@ mod_data_server <- function(id, baac_sample) {
 
     # keep: manual types to reapply; one that no longer fits the data is dropped.
     set_source <- function(data, keep = character(0)) {
+      # New data (a file read or the sample): an earlier read error would
+      # otherwise stay on screen, as if this load had failed too.
+      removeNotification(READ_ERROR_ID, session)
       types <- detect_types(data)
       source_data(list(data = data, detected = types))
       ds <- make_dataset(data, types)
@@ -160,8 +163,6 @@ mod_data_server <- function(id, baac_sample) {
       keep <- if (keep_types) manual_types() else character(0)
       tryCatch({
         data <- do.call(read_table_file, c(list(input$file$datapath), import_settings()))
-        # A previous failure stays on screen otherwise, as if this read had failed too.
-        removeNotification(READ_ERROR_ID, session)
         set_source(data, keep)
         updateSelectizeInput(session, "na_cols", choices = names(data),
                              selected = intersect(input$na_cols, names(data)))
