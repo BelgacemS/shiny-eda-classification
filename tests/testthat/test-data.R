@@ -57,6 +57,37 @@ test_that("a Windows-1252 file is read with the matching encoding", {
   expect_true(all(validUTF8(data$ville)))
 })
 
+test_that("the encoding error says where to choose another encoding", {
+  path <- tempfile(fileext = ".csv")
+  writeBin(c(charToRaw("x,ville\n1,Orl"), as.raw(0xe9), charToRaw("ans\n")), path)
+  expect_error(read_table_file(path), "choisir un autre encodage dans les options avancées", fixed = TRUE)
+  expect_error(read_table_file(path), "Windows-1252", fixed = TRUE)
+})
+
+test_that("a successful read removes the notification of a failed one", {
+  shown <- character(0)
+  removed <- character(0)
+  testthat::local_mocked_bindings(
+    showNotification = function(ui, ..., id = NULL) {
+      shown <<- c(shown, id %||% "")
+      invisible(id)
+    },
+    removeNotification = function(id, session = NULL) removed <<- c(removed, id),
+    .package = "shiny"
+  )
+  bad <- tempfile(fileext = ".csv")
+  writeBin(c(charToRaw("x,ville\n1,Orl"), as.raw(0xe9), charToRaw("ans\n")), bad)
+  shiny::testServer(mod_data_server, args = list(baac_sample = NULL), {
+    session$setInputs(file = upload_file(bad))
+    expect_null(session$returned())
+    expect_equal(shown, READ_ERROR_ID)
+    expect_length(removed, 0)
+    session$setInputs(encoding = "CP1252")
+    expect_equal(nrow(session$returned()$data), 1L)
+    expect_equal(removed, READ_ERROR_ID)
+  })
+})
+
 test_that("infinite values are read as NA and counted", {
   data <- read_table_file(write_text("x,y\n1,a\nInf,b\n-inf,a\n4,b\n"))
   expect_equal(data$x, c(1, NA, NA, 4))
