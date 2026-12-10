@@ -191,7 +191,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         ggplot2::geom_point(ggplot2::aes(y = cumulative_pct), colour = "firebrick") +
         ggplot2::labs(x = NULL, y = "Inertie (%)", title = "Éboulis des valeurs propres",
                       subtitle = "Barres : inertie de l'axe ; ligne : inertie cumulée") +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     axes <- reactive({
@@ -220,7 +220,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         ggplot2::geom_text(data = arrows, ggplot2::aes(x = 1.1 * x, y = 1.1 * y, label = variable), size = 3.5) +
         ggplot2::coord_equal(xlim = c(-1.2, 1.2), ylim = c(-1.2, 1.2)) +
         ggplot2::labs(x = a$x_label, y = a$y_label) +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     shown <- reactive(thin_indices(length(done()$rows), MAX_PCA_POINTS))
@@ -243,7 +243,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         ggplot2::geom_hline(yintercept = 0, colour = "grey80") +
         ggplot2::geom_vline(xintercept = 0, colour = "grey80") +
         ggplot2::labs(x = a$x_label, y = a$y_label, colour = input$colour) +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     output$individuals_note <- renderText({
@@ -269,7 +269,7 @@ mod_unsupervised_server <- function(id, dataset_clean) {
         ggplot2::facet_wrap(~panel, scales = "free_y") +
         ggplot2::scale_x_continuous(breaks = t$k) +
         ggplot2::labs(x = "Nombre de groupes k", y = NULL) +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     output$elbow_note <- renderText({

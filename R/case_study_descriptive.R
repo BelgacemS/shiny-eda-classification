@@ -212,7 +212,7 @@ profile_plot <- function(profile) {
     ggplot2::scale_fill_manual(values = c(non = "grey80", oui = "firebrick")) +
     ggplot2::labs(x = variable_label(profile$var), y = "Proportion", fill = variable_label(CASE_STUDY_TARGET),
                   caption = "Nombre au-dessus de la barre rouge : part de graves (%).") +
-    ggplot2::theme_minimal(base_size = 13) +
+    ggplot2::theme_minimal(base_size = 14) +
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 35, hjust = 1))
 }
 
@@ -228,7 +228,7 @@ severity_plot <- function(table) {
     ggplot2::geom_text(ggplot2::aes(label = paste(format_number(100 * f, 1), "%")),
                        vjust = -0.4, size = 3.8) +
     ggplot2::labs(x = variable_label("grav"), y = "Effectif") +
-    ggplot2::theme_minimal(base_size = 13)
+    ggplot2::theme_minimal(base_size = 14)
 }
 
 # Q3: index of association of each condition with grave, from the table of
@@ -254,7 +254,7 @@ age_plot <- function(ds) {
   ggplot2::ggplot(data, ggplot2::aes(x = g, y = y)) +
     ggplot2::geom_boxplot(fill = "grey90", outlier.colour = "firebrick") +
     ggplot2::labs(x = variable_label(CASE_STUDY_TARGET), y = variable_label("age")) +
-    ggplot2::theme_minimal(base_size = 13)
+    ggplot2::theme_minimal(base_size = 14)
 }
 
 # Steps to replay a figure in tabs 1 to 4, shown under the figure.
@@ -262,7 +262,7 @@ replay_steps <- function(...) {
   tags$div(
     class = "well well-sm", style = "margin-top: 10px;",
     tags$strong("Pour refaire dans l'app"),
-    tags$ol(style = "margin-bottom: 0;", lapply(list(...), tags$li))
+    tags$ol(style = "margin-bottom: 0;", lapply(list(...), lead_li))
   )
 }
 

@@ -15,6 +15,16 @@ pct <- function(x) format_number(x, 1)
 MODEL_NAMES <- c(glm = "la régression logistique", ranger = "la forêt aléatoire", rpart = "l'arbre de décision")
 capitalize <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
 
+# List item whose short label before " : " is set in bold, so that a list can be scanned.
+# text: the start of the item; ...: what follows it (a code block, for example).
+lead_li <- function(text, ...) {
+  if (!is.character(text) || length(text) != 1) return(tags$li(text, ...))
+  at <- regexpr(" : ", text, fixed = TRUE)
+  if (at < 0 || at > LEAD_MAX_CHARS) return(tags$li(text, ...))
+  tags$li(tags$strong(paste0(substr(text, 1, at - 1), " :")), substring(text, at + 3), ...)
+}
+LEAD_MAX_CHARS <- 50
+
 mod_case_study_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -83,14 +93,19 @@ mod_case_study_ui <- function(id) {
         "Modèles",
         prose(
           h3("Comparaison sur 2024, spécification principale"),
-          p(paste("Lire les métriques. Chaque modèle donne à chaque usager une probabilité d'être grave ; au-dessus",
-                  "d'un seuil, il le déclare grave. La courbe ROC trace le taux de vrais positifs contre le taux de",
-                  "faux positifs pour tous les seuils ; l'AUC (aire sous cette courbe) est la probabilité qu'un usager",
-                  "grave tiré au hasard reçoive une probabilité plus haute qu'un usager non grave : 0,5 pour un",
-                  "tirage au hasard, 1 pour un classement parfait ; elle ne dépend pas du seuil. Au seuil, la",
-                  "Precision est la part de vrais graves parmi les usagers déclarés graves, le Recall la part des",
-                  "usagers graves retrouvés, et le F1 leur moyenne harmonique. IC 95 % : intervalle de confiance",
-                  "à 95 %.")),
+          p(paste("Lire les métriques. Chaque modèle donne à chaque usager une probabilité d'être grave ;",
+                  "au-dessus d'un seuil, il le déclare grave.")),
+          tags$ul(
+            lead_li(paste("Courbe ROC et AUC : la courbe ROC trace le taux de vrais positifs contre le taux de",
+                          "faux positifs pour tous les seuils ; l'AUC (aire sous cette courbe) est la probabilité",
+                          "qu'un usager grave tiré au hasard reçoive une probabilité plus haute qu'un usager non",
+                          "grave : 0,5 pour un tirage au hasard, 1 pour un classement parfait ; elle ne dépend pas",
+                          "du seuil.")),
+            lead_li("Precision : au seuil, la part de vrais graves parmi les usagers déclarés graves."),
+            lead_li("Recall : au seuil, la part des usagers graves retrouvés."),
+            lead_li("F1 : la moyenne harmonique de la Precision et du Recall."),
+            lead_li("IC 95 % : intervalle de confiance à 95 %.")
+          ),
           tableOutput(ns("test_table")),
           uiOutput(ns("test_text")),
           plotOutput(ns("roc_plot"), height = "420px"),
@@ -162,27 +177,27 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
         tagList(
           h3("Démarche des modèles"),
           tags$ul(
-            tags$li(sprintf(paste("Découpage par année, jamais au hasard : entraînement %d-%d (%s usagers),",
+            lead_li(sprintf(paste("Découpage par année, jamais au hasard : entraînement %d-%d (%s usagers),",
                                   "choix des réglages et du seuil sur %d (%s usagers), une seule évaluation",
                                   "sur %d (%s usagers, %s accidents). Le test ressemble à l'usage réel :",
                                   "prédire une année jamais vue."),
                             min(m$train_years), max(m$train_years), format_count(m$n_train), m$valid_year,
                             format_count(m$n_valid), m$test_year, format_count(m$n_test),
                             format_count(m$n_test_accidents))),
-            tags$li(paste("Unité de tirage : l'accident. Ses usagers partagent ses conditions et ne sont pas",
+            lead_li(paste("Unité de tirage : l'accident. Ses usagers partagent ses conditions et ne sont pas",
                           "indépendants : ils ne sont jamais séparés entre deux parties, et les intervalles",
                           sprintf("de confiance tirent des accidents (bootstrap par grappes, %s tirages).",
                                   format_count(m$boot_draws)))),
-            tags$li(sprintf(paste("Liste blanche de %d variables (data-raw/model_vars.R), fixée avant tout modèle",
-                                  "d'après le guide de codification et la stabilité du codage de 2019 à 2023 : une",
+            lead_li(sprintf(paste("Variables : liste blanche de %d variables (data-raw/model_vars.R), fixée",
+                                  "avant tout modèle d'après le guide de codification et la stabilité du codage de 2019 à 2023 : une",
                                   "variable par information (catv_groupe et non catv, sa version détaillée), ni l'année (un effet année",
                                   "appris sur 2019-2022 serait extrapolé à 2024), ni identifiant, ni coordonnées :"),
                             length(vars)),
                     tags$code(paste(vars, collapse = ", "))),
-            tags$li(paste("Ablation :", enumerate_fr(crash_vars(final_results)), "décrivent le choc lui-même (type de collision, point",
+            lead_li(paste("Ablation :", enumerate_fr(crash_vars(final_results)), "décrivent le choc lui-même (type de collision, point",
                           "de choc, obstacle), pas les conditions de l'accident. Ils sont absents du modèle",
                           "principal et ajoutés dans une variante, pour mesurer ce qu'ils apportent.")),
-            tags$li(sprintf(paste("Trois modèles : régression logistique, forêt aléatoire de %d arbres (mtry, le",
+            lead_li(sprintf(paste("Trois modèles : régression logistique, forêt aléatoire de %d arbres (mtry, le",
                                   "nombre de variables tirées au hasard à chaque coupure, dans {%s} ; min.node.size,",
                                   "la taille minimale d'un nœud pour qu'il soit encore coupé, dans {%s}) et arbre de",
                                   "décision (cp, l'amélioration relative minimale de l'ajustement pour couper un nœud,",
@@ -192,10 +207,10 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
                                   "l'onglet Modèles)."),
                             m$ranger_trees, values(grid$ranger, "mtry"), values(grid$ranger, "min.node.size"),
                             values(grid$rpart, "cp"), m$valid_year, m$valid_year)),
-            tags$li(sprintf(paste("Prétraitement appris sur l'entraînement seul : imputation par la médiane et la",
+            lead_li(sprintf(paste("Prétraitement appris sur l'entraînement seul : imputation par la médiane et la",
                                   "modalité la plus fréquente, modalités de moins de %s %% regroupées."),
                             format_number(100 * final_results$specs$main$recipe$rare_threshold, 1))),
-            tags$li(paste("Les modèles sont entraînés une fois, hors de l'app, par data-raw/03_final_models.R sur",
+            lead_li(paste("Les modèles sont entraînés une fois, hors de l'app, par data-raw/03_final_models.R sur",
                           "toute la table : l'app n'a ni la table complète ni la mémoire nécessaire. L'onglet",
                           "Modèles lit leurs résultats."))
           )
@@ -209,22 +224,22 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
                 "en bas de cet onglet donne le sens de chaque code de variable." )),
         h3("Données"),
         tags$ul(
-          tags$li(paste("Bases annuelles des accidents corporels de la circulation routière (BAAC), publiées par",
-                        "l'Observatoire national interministériel de la sécurité routière (ONISR) sur",
+          lead_li(paste("Source : bases annuelles des accidents corporels de la circulation routière (BAAC),",
+                        "publiées par l'Observatoire national interministériel de la sécurité routière (ONISR) sur",
                         "data.gouv.fr, Licence Ouverte. Quatre tables par an (caractéristiques, lieux,",
                         "véhicules, usagers), jointes au niveau de l'usager : une ligne par personne impliquée,",
                         "avec son véhicule, son accident et le lieu.")),
-          tags$li(paste("Période 2019 à 2024 : la qualification « blessé hospitalisé » n'est pas comparable avant",
+          lead_li(paste("Période 2019 à 2024 : la qualification « blessé hospitalisé » n'est pas comparable avant",
                         "et après 2018, on ne remonte donc pas avant 2019.")),
-          tags$li(sprintf(paste("France métropolitaine, %s usagers. Les usagers en fuite sont exclus : leur gravité",
-                                "n'est pas observée mais vaut « indemne » dans les fichiers."),
+          lead_li(sprintf(paste("Champ : France métropolitaine, %s usagers. Les usagers en fuite sont exclus :",
+                                "leur gravité n'est pas observée mais vaut « indemne » dans les fichiers."),
                           format_count(sum(FULL_TABLE_YEARS$users)))),
-          tags$li(paste("Recodages : -1 et cellules vides deviennent des valeurs manquantes ; âge, jour de la",
+          lead_li(paste("Recodages : -1 et cellules vides deviennent des valeurs manquantes ; âge, jour de la",
                         "semaine, mois et tranche horaire calculés ; catégorie de véhicule regroupée en 13 classes",
                         "(catv_groupe) ; les trois cases secu1 à secu3, qui listent les équipements sans ordre,",
                         "remplacées par six indicateurs (ceinture, casque, dispositif enfants, gilet, airbag,",
                         "gants) et un indicateur d'équipement indéterminé.")),
-          if (!is.null(sample_line)) tags$li(sample_line)
+          if (!is.null(sample_line)) lead_li(sample_line)
         ),
         models
       )
@@ -587,7 +602,7 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
         cp_values <- vapply(final_results$meta$settings_grid$rpart, `[[`, numeric(1), "cp")
         tree_cp <- as.numeric(sub("cp = ", "", chosen$setting[chosen$model == "rpart"]))
         forest_auc <- range(spec$grid$auc[spec$grid$model == "ranger"])
-        tags$li(sprintf(paste("Réglages : le meilleur cp de l'arbre (%s) %s ; la forêt est peu sensible à ses",
+        lead_li(sprintf(paste("Réglages : le meilleur cp de l'arbre (%s) %s ; la forêt est peu sensible à ses",
                               "réglages (AUC de la grille entre %s et %s sur %d)."),
                         format(tree_cp),
                         if (isTRUE(all.equal(tree_cp, min(cp_values)))) {
@@ -599,24 +614,24 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
       tagList(
         h3("Limites"),
         tags$ul(
-          tags$li(paste("Indicateur officiel : la qualification « blessé hospitalisé » n'est plus labellisée par",
+          lead_li(paste("Indicateur officiel : la qualification « blessé hospitalisé » n'est plus labellisée par",
                         "l'autorité de la statistique publique depuis 2019, et n'est pas comparable avant et après",
                         "2018. La cible en dépend.")),
-          tags$li(paste("Données administratives : seuls les accidents corporels constatés par les forces de",
+          lead_li(paste("Données administratives : seuls les accidents corporels constatés par les forces de",
                         "l'ordre sont enregistrés. Une partie des accidents n'y figure pas (sous-déclaration), ce",
                         "qui peut déformer les comparaisons entre catégories d'usagers.")),
-          tags$li(sprintf(paste("Échantillon : la partie descriptive porte sur %s %% des accidents ; la part de graves",
+          lead_li(sprintf(paste("Échantillon : la partie descriptive porte sur %s %% des accidents ; la part de graves",
                                 "d'une année y varie d'environ un point par le seul tirage. Les modèles, eux, ont",
                                 "utilisé toute la table."), format_number(100 * SAMPLE_FRACTION, 0))),
-          tags$li(paste("Dépendance entre usagers d'un même accident : prise en compte par le bootstrap par",
+          lead_li(paste("Dépendance entre usagers d'un même accident : prise en compte par le bootstrap par",
                         "grappes pour les AUC, pas par les IC de Wald des odds ratios, trop étroits. Les",
                         "intervalles mesurent la variabilité de l'échantillon de 2024 à modèles fixés, pas celle",
                         "du choix des réglages ni d'un changement d'année.")),
-          tags$li(paste("Importance par permutation : avec des variables corrélées (ceinture, catégorie",
+          lead_li(paste("Importance par permutation : avec des variables corrélées (ceinture, catégorie",
                         "d'usager et véhicule), l'importance se partage entre elles, et la permutation crée des",
                         "combinaisons irréalistes, comme un piéton avec ceinture (Hooker et al., 2021).")),
-          tags$li("Association n'est pas causalité : les tableaux croisés et les odds ratios décrivent des liens, pas des effets."),
-          tags$li(sprintf(paste("Codage : le changement de codage de secu3 en 2024 a été vu à la préparation des",
+          lead_li("Association n'est pas causalité : les tableaux croisés et les odds ratios décrivent des liens, pas des effets."),
+          lead_li(sprintf(paste("Codage : le changement de codage de secu3 en 2024 a été vu à la préparation des",
                                 "données, sur les variables explicatives et sans regarder la cible ; les indicateurs",
                                 "d'équipement reposent sur le guide de codification. La part de valeurs manquantes",
                                 "de vma, d'environ %s %% chaque année de 2019 à 2022, passe à %s %% en 2023 et %s %%",
@@ -625,8 +640,8 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
                           format_number(max(VMA_NA_PCT[as.character(2019:2022)]), 1),
                           format_number(VMA_NA_PCT[["2023"]], 1), format_number(VMA_NA_PCT[["2024"]], 1))),
           tuning,
-          tags$li("Calibration : les probabilités des modèles pondérés sont décalées ; elles ne se lisent pas comme un risque."),
-          tags$li(paste("Les données 2025, publiées par l'ONISR le 30 octobre 2026 après le début de l'étude, ne",
+          lead_li("Calibration : les probabilités des modèles pondérés sont décalées ; elles ne se lisent pas comme un risque."),
+          lead_li(paste("Les données 2025, publiées par l'ONISR le 30 octobre 2026 après le début de l'étude, ne",
                         "sont pas utilisées : elles permettraient un second test temporel."))
         )
       )
@@ -639,18 +654,18 @@ mod_case_study_server <- function(id, baac_sample, final_results) {
       tagList(
         h3("Conclusions"),
         tags$ul(
-          tags$li(paste("Les usagers sans carrosserie (piétons, deux-roues motorisés, cyclistes) sont nettement",
+          lead_li(paste("Les usagers sans carrosserie (piétons, deux-roues motorisés, cyclistes) sont nettement",
                         "plus souvent graves que les occupants de véhicules légers.")),
-          tags$li(paste("Les conditions les plus liées à la gravité sont l'équipement de sécurité, le véhicule et",
+          lead_li(paste("Les conditions les plus liées à la gravité sont l'équipement de sécurité, le véhicule et",
                         "le réseau : hors agglomération, routes départementales, nuit sans éclairage. La météo",
                         "compte peu.")),
-          tags$li(sprintf(paste("Sur %d, la forêt aléatoire (AUC %s) fait un peu mieux que la régression",
+          lead_li(sprintf(paste("Sur %d, la forêt aléatoire (AUC %s) fait un peu mieux que la régression",
                                 "logistique (%s), elle-même devant l'arbre (%s) ; F1 de %s à %s, contre %s pour",
                                 "« tout positif »."),
                           f$meta$test_year, format_number(ev$ranger$roc$auc, 3), format_number(ev$glm$roc$auc, 3),
                           format_number(ev$rpart$roc$auc, 3), format_number(min(f1), 3), format_number(max(f1), 3),
                           format_metric(f$naive_test$all_positive[["f1"]]))),
-          tags$li(paste("Le rééquilibrage n'améliore pas l'AUC de la logistique ni de la forêt de façon notable",
+          lead_li(paste("Le rééquilibrage n'améliore pas l'AUC de la logistique ni de la forêt de façon notable",
                         "une fois le seuil choisi sur la validation. Les variables du choc améliorent la",
                         "prédiction, mais décrivent l'accident plutôt que ses conditions."))
         )

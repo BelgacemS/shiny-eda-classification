@@ -162,7 +162,7 @@ mod_explore_bi_server <- function(id, dataset_clean) {
       plot <- ggplot2::ggplot(data.frame(x = t$x, y = t$y), ggplot2::aes(x = x, y = y)) +
         ggplot2::geom_point(alpha = 0.5, colour = "steelblue4") +
         ggplot2::labs(x = p$x_name, y = p$y_name) +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
       if (is.finite(p$stats$slope)) {
         plot <- plot + ggplot2::geom_abline(slope = p$stats$slope, intercept = p$stats$intercept,
                                             colour = "firebrick", linewidth = 0.8)
@@ -223,7 +223,7 @@ mod_explore_bi_server <- function(id, dataset_clean) {
                       ggplot2::aes(x = g, y = y)) +
         ggplot2::geom_boxplot(fill = "grey90", outlier.colour = "firebrick") +
         ggplot2::labs(title = "Boîtes parallèles", x = p$x_name, y = p$y_name) +
-        ggplot2::theme_minimal() +
+        ggplot2::theme_minimal(base_size = 14) +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
     })
 
@@ -280,7 +280,7 @@ mod_explore_bi_server <- function(id, dataset_clean) {
         ggplot2::labs(title = names(PROFILE_CHOICES)[PROFILE_CHOICES == position],
                       x = p$x_name, y = if (position == "fill") "Proportion" else "Effectif",
                       fill = p$y_name) +
-        ggplot2::theme_minimal() +
+        ggplot2::theme_minimal(base_size = 14) +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
     })
 

@@ -422,10 +422,26 @@ test_that("every variable quoted has its meaning, and the text says qualitative 
     expect_has(plain(output$glossary), "catu conducteur, passager ou piéton qualitative modèle principal")
     ui <- plain(htmltools::renderTags(mod_case_study_ui("cs"))$html)
     expect_has(ui, "l'AUC (aire sous cette courbe) est la probabilité qu'un usager grave tiré au hasard reçoive une probabilité plus haute qu'un usager non grave")
-    expect_has(ui, "le Recall la part des usagers graves retrouvés, et le F1 leur moyenne harmonique")
+    expect_has(ui, "Recall : au seuil, la part des usagers graves retrouvés.")
+    expect_has(ui, "F1 : la moyenne harmonique de la Precision et du Recall.")
     expect_has(plain(output$approach), "mtry, le nombre de variables tirées au hasard à chaque coupure")
     expect_has(plain(output$approach), "Observatoire national interministériel de la sécurité routière (ONISR)")
   })
+})
+
+test_that("a list item sets its short label in bold and keeps the rest of the text", {
+  html <- as.character(lead_li("Échantillon : la partie descriptive porte sur 7 %."))
+  expect_match(html, "<strong>Échantillon :</strong>", fixed = TRUE)
+  expect_equal(plain(html), " Échantillon : la partie descriptive porte sur 7 %. ")
+  # No label: no " : ", or a first " : " too far for a label.
+  expect_false(grepl("<strong>", as.character(lead_li("Association sans étiquette."))))
+  long <- paste(strrep("mot ", 20), ": suite")
+  expect_false(grepl("<strong>", as.character(lead_li(long))))
+  # What follows the text stays in the item, and tags pass through.
+  extra <- as.character(lead_li("Liste : ", tags$code("a, b")))
+  expect_match(extra, "<strong>Liste :</strong>", fixed = TRUE)
+  expect_match(extra, "<code>a, b</code>", fixed = TRUE)
+  expect_match(as.character(lead_li(tags$span("x"))), "<li>", fixed = TRUE)
 })
 
 test_that("the reading column of tab 5 is centred and 1100 px wide in every sub-tab", {

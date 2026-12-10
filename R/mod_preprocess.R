@@ -252,7 +252,7 @@ mod_preprocess_server <- function(id, dataset) {
                                      labels = c(`FALSE` = "non", `TRUE` = "oui"),
                                      name = "Outlier") +
         ggplot2::labs(x = NULL, y = input$outlier_var) +
-        ggplot2::theme_minimal() +
+        ggplot2::theme_minimal(base_size = 14) +
         ggplot2::theme(axis.text.x = ggplot2::element_blank())
     })
 

@@ -12,6 +12,7 @@ final_results <- load_rds_or_null(file.path("data", "final_models.rds"))
 
 ui <- navbarPage(
   "Exploration et classification",
+  header = tags$head(tags$style(HTML(APP_CSS))),
   tabPanel("Données", mod_data_ui("data")),
   tabPanel("Prétraitement", mod_preprocess_ui("preprocess")),
   tabPanel("Exploration", mod_explore_ui("explore")),

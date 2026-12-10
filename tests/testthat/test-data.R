@@ -368,6 +368,28 @@ test_that("the variables table shows the detected and current types in full", {
   expect_equal(shown$variable, c("x", "g"))
 })
 
+test_that("tab 1 welcomes the user until a file is loaded", {
+  path <- write_text("x,g\n1.5,a\n2,b\n3,a\n")
+  shiny::testServer(mod_data_server, args = list(baac_sample = NULL), {
+    welcome <- output$welcome$html
+    expect_match(welcome, "Bienvenue", fixed = TRUE)
+    for (tab in c("Données :", "Prétraitement :", "Exploration :", "Modélisation :", "Étude de cas")) {
+      expect_match(welcome, tab, fixed = TRUE)
+    }
+    session$setInputs(file = upload_file(path))
+    expect_length(output$welcome$html, 0)
+  })
+})
+
+test_that("help_more shows a short line and folds the rest", {
+  html <- as.character(help_more("Court.", "Long texte.", label = "Détails"))
+  expect_match(html, '<span class="help-block">Court.</span>', fixed = TRUE)
+  expect_match(html, '<details class="help-more">', fixed = TRUE)
+  expect_match(html, "<summary>Détails</summary>", fixed = TRUE)
+  # The short line stays outside the folded part.
+  expect_false(grepl("Court.", sub("(?s).*<details", "", html, perl = TRUE), fixed = TRUE))
+})
+
 test_that("the file picker of tab 1 is labelled in French", {
   ui <- as.character(mod_data_ui("data"))
   expect_match(ui, "Parcourir...", fixed = TRUE)

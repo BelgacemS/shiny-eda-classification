@@ -155,7 +155,7 @@ mod_explore_uni_server <- function(id, dataset_clean) {
                               colour = "steelblue4") +
         ggplot2::labs(title = "Diagramme en bâtons des effectifs", x = column()$name,
                       y = "Effectif") +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     output$ecdf <- renderPlot({
@@ -165,14 +165,14 @@ mod_explore_uni_server <- function(id, dataset_clean) {
         ggplot2::geom_step(direction = "hv", colour = "steelblue4") +
         ggplot2::labs(title = "Diagramme cumulatif des fréquences", x = column()$name,
                       y = "Fréquence cumulée") +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     output$boxplot <- renderPlot({
       ggplot2::ggplot(data.frame(value = quanti_x()), ggplot2::aes(x = "", y = value)) +
         ggplot2::geom_boxplot(fill = "grey90", outlier.colour = "firebrick") +
         ggplot2::labs(title = "Boîte à moustaches", x = NULL, y = column()$name) +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     output$histogram <- renderPlot({
@@ -187,7 +187,7 @@ mod_explore_uni_server <- function(id, dataset_clean) {
                                       names(CLASS_RULE_CHOICES)[CLASS_RULE_CHOICES == rule]),
                       x = column()$name,
                       y = if (density_scale) "Densité de fréquence (f_i / a_i)" else "Effectif") +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
       if (isTRUE(input$show_density) && length(quanti_x()) > 1) {
         # Kernel density on the same scale: n * a_i * density in counts (equal widths).
         factor <- if (density_scale) 1 else length(quanti_x()) * t$width[1]
@@ -208,7 +208,7 @@ mod_explore_uni_server <- function(id, dataset_clean) {
         ggplot2::geom_point(colour = "steelblue4") +
         ggplot2::labs(title = "Courbe cumulative (fréquence cumulée à la borne supérieure)",
                       x = column()$name, y = "Fréquence cumulée") +
-        ggplot2::theme_minimal()
+        ggplot2::theme_minimal(base_size = 14)
     })
 
     quali_table <- reactive({
@@ -234,7 +234,7 @@ mod_explore_uni_server <- function(id, dataset_clean) {
         ggplot2::geom_col(fill = "steelblue") +
         ggplot2::labs(title = "Diagramme en colonnes des effectifs", x = column()$name,
                       y = "Effectif") +
-        ggplot2::theme_minimal() +
+        ggplot2::theme_minimal(base_size = 14) +
         ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
     })
 
