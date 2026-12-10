@@ -80,11 +80,14 @@ mod_unsupervised_server <- function(id, dataset_clean) {
       dataset_clean()$var_types
     })
 
+    # Quanti columns at the previous update, to tell the new ones apart.
+    previous_quanti <- NULL
     observeEvent(types(), {
       quanti <- names(types())[types() == "quanti"]
-      kept <- intersect(input$vars, quanti)
       updateSelectizeInput(session, "vars", choices = quanti,
-                           selected = if (length(kept)) kept else default_unsupervised_vars(dataset_clean()$data, types()))
+                           selected = unsupervised_selection(input$vars, previous_quanti,
+                                                             dataset_clean()$data, types()))
+      previous_quanti <<- quanti
     })
 
     # Results of the last click, cleared when the data change so that a new

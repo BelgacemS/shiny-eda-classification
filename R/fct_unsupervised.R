@@ -13,6 +13,19 @@ default_unsupervised_vars <- function(data, var_types) {
   quanti[vapply(quanti, function(v) 100 * mean(is.na(data[[v]])) < UNSUPERVISED_MAX_MISSING_PCT, logical(1))]
 }
 
+# Selection after the types or the data change. The user's choices on the
+# columns already quanti are kept; a column that has just become quanti (decimal
+# mark, type changed in tab 1, new file) joins by the default rule. Falls back to
+# the default when nothing would be selected.
+unsupervised_selection <- function(selected, previous_quanti, data, var_types) {
+  quanti <- names(var_types)[var_types == "quanti"]
+  default <- default_unsupervised_vars(data, var_types)
+  kept <- intersect(selected, quanti)
+  added <- setdiff(intersect(default, setdiff(quanti, previous_quanti)), kept)
+  out <- c(kept, added)
+  if (length(out)) out else default
+}
+
 # Selected quanti columns, constant ones dropped, complete cases only.
 # Returns list(x = numeric matrix (n, p), rows = row indices in data,
 # dropped = constant columns, n_excluded = incomplete rows, missing_pct = share
