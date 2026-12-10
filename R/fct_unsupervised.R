@@ -15,8 +15,9 @@ default_unsupervised_vars <- function(data, var_types) {
 
 # Selection after the types or the data change. The user's choices on the
 # columns already quanti are kept; a column that has just become quanti (decimal
-# mark, type changed in tab 1, new file) joins by the default rule. Falls back to
-# the default when nothing would be selected.
+# mark, type changed in tab 1, new file) joins by the default rule, and so does
+# a column dropped in tab 2 then restored. Falls back to the default when
+# nothing would be selected.
 unsupervised_selection <- function(selected, previous_quanti, data, var_types) {
   quanti <- names(var_types)[var_types == "quanti"]
   default <- default_unsupervised_vars(data, var_types)

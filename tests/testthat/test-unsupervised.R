@@ -138,6 +138,8 @@ test_that("a column that becomes quanti joins the selection, the user's choices 
   expect_equal(unsupervised_selection("a", c("a", "b"), data, after), c("a", "c"))
   # Same types: the selection is kept as is.
   expect_equal(unsupervised_selection("b", c("a", "b", "c", "d"), data, after), "b")
+  # A selection that already holds a new column does not list it twice.
+  expect_equal(unsupervised_selection("c", c("a", "b"), data, after), "c")
   # A column no longer quanti leaves the selection.
   expect_equal(unsupervised_selection(c("a", "c"), c("a", "b", "c", "d"), data, before), "a")
   # Nothing left: back to the default.
