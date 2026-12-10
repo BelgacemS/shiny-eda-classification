@@ -25,7 +25,7 @@ home_ui <- function() {
     tags$ol(
       tags$li(tags$strong("Données :"), "« Charger l'échantillon BAAC », un échantillon des accidents",
               "corporels de la circulation routière en France, de 2019 à 2024."),
-      tags$li(tags$strong("Exploration :"), "choisir une variable dans l'onglet Univariée."),
+      tags$li(tags$strong("Exploration :"), "choisir une variable dans le sous-onglet Univariée."),
       tags$li(tags$strong("Modélisation :"), "choisir la variable à prédire, puis « Entraîner » et",
               "« Évaluer sur le test ». Les réglages exacts pour l'échantillon sont dans l'onglet",
               "Étude de cas, sous-onglet Modèles, « Refaire les modèles dans l'app ».")
@@ -35,6 +35,7 @@ home_ui <- function() {
       "question, la démarche, les résultats et leurs limites. Sous chaque figure, il donne les réglages",
       "pour la refaire dans les autres onglets."),
     p("Les termes techniques sont expliqués là où ils apparaissent ; les explications détaillées se",
-      "déplient avec « En savoir plus ».", class = "help-block")
+      "déplient en cliquant sur les liens bleus (« En savoir plus », « Formules », « Détail du calcul »).",
+      class = "help-block")
   )
 }

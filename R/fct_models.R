@@ -29,7 +29,7 @@ fit_model <- function(type, x, y, weights = NULL, ...) {
   }
   with_na <- names(x)[vapply(x, anyNA, logical(1))]
   if (length(with_na) > 0) {
-    stop("valeurs manquantes après la recette dans : ", paste(with_na, collapse = ", "),
+    stop("valeurs manquantes après la préparation dans : ", paste(with_na, collapse = ", "),
          " ; choisir une imputation dans l'onglet Prétraitement.", call. = FALSE)
   }
   # Levels without rows: resampling the training set after the recipe can
@@ -190,7 +190,7 @@ predict_proba <- function(model, newx) {
   newx <- apply_fallback(model, newx)
   with_na <- names(newx)[vapply(newx, anyNA, logical(1))]
   if (length(with_na) > 0) {
-    stop("valeurs manquantes après la recette dans : ", paste(with_na, collapse = ", "),
+    stop("valeurs manquantes après la préparation dans : ", paste(with_na, collapse = ", "),
          " ; choisir une imputation dans l'onglet Prétraitement.", call. = FALSE)
   }
   for (v in names(model$levels)) {

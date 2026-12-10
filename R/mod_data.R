@@ -29,7 +29,7 @@ help_more <- function(short, ..., label = "En savoir plus") {
 
 # Rarely changed options, in an HTML <details> element closed at start: the
 # main path stays visible. The inputs inside are bound and sent to the server
-# even while the section is closed. Shared by the tabs 1 and 4. Bootstrap 3
+# even while the section is closed. Shared by the tabs 1, 2 and 4. Bootstrap 3
 # displays summary as a block, which hides its triangle: list-item restores it.
 advanced_options <- function(..., label = "Options avancées") {
   tags$details(
