@@ -19,10 +19,6 @@ variables_display <- function(dataset, detected) {
   table
 }
 
-# Rarely changed options, in an HTML <details> element closed at start: the
-# main path stays visible. The inputs inside are bound and sent to the server
-# even while the section is closed. Shared by the tabs 1 and 4. Bootstrap 3
-# displays summary as a block, which hides its triangle: list-item restores it.
 # Long help text folded under a short visible line.
 help_more <- function(short, ..., label = "En savoir plus") {
   tagList(
@@ -31,6 +27,10 @@ help_more <- function(short, ..., label = "En savoir plus") {
   )
 }
 
+# Rarely changed options, in an HTML <details> element closed at start: the
+# main path stays visible. The inputs inside are bound and sent to the server
+# even while the section is closed. Shared by the tabs 1 and 4. Bootstrap 3
+# displays summary as a block, which hides its triangle: list-item restores it.
 advanced_options <- function(..., label = "Options avancées") {
   tags$details(
     class = "advanced-options", style = "margin-bottom: 15px;",
@@ -268,10 +268,11 @@ welcome_panel <- function() {
       tags$li(tags$strong("Exploration :"), "statistiques et graphiques d'une variable, puis d'un couple de",
               "variables."),
       tags$li(tags$strong("Modélisation :"), "choisir la variable à prédire, entraîner les modèles, puis les",
-              "évaluer sur le test.")
+              "évaluer sur le test ; le sous-onglet « Non supervisé » propose une analyse en composantes",
+              "principales (ACP) et des groupes (k-means), sans variable à prédire.")
     ),
-    p(tags$strong("Pour essayer tout de suite :"), "le bouton « Charger l'échantillon BAAC », à gauche, charge",
-      "un échantillon des accidents corporels de la circulation routière en France (2019 à 2024)."),
+    p(tags$strong("Pour essayer tout de suite :"), "le bouton « Charger l'échantillon BAAC », dans le panneau",
+      "latéral, charge un échantillon des accidents corporels de la circulation routière en France (2019 à 2024)."),
     p("L'onglet « Étude de cas » présente l'analyse de ces accidents, faite avec cette application.",
       style = "margin-bottom: 0;")
   )

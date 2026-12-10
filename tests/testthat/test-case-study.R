@@ -422,6 +422,9 @@ test_that("every variable quoted has its meaning, and the text says qualitative 
     expect_has(plain(output$glossary), "catu conducteur, passager ou piéton qualitative modèle principal")
     ui <- plain(htmltools::renderTags(mod_case_study_ui("cs"))$html)
     expect_has(ui, "l'AUC (aire sous cette courbe) est la probabilité qu'un usager grave tiré au hasard reçoive une probabilité plus haute qu'un usager non grave")
+    expect_has(ui, "Lire les métriques. Chaque modèle donne à chaque usager une probabilité d'être grave ; au-dessus d'un seuil, il le déclare grave.")
+    expect_has(ui, "Precision : au seuil, la part de vrais graves parmi les usagers déclarés graves.")
+    expect_has(ui, "IC 95 % : intervalle de confiance à 95 %.")
     expect_has(ui, "Recall : au seuil, la part des usagers graves retrouvés.")
     expect_has(ui, "F1 : la moyenne harmonique de la Precision et du Recall.")
     expect_has(plain(output$approach), "mtry, le nombre de variables tirées au hasard à chaque coupure")
@@ -437,6 +440,14 @@ test_that("a list item sets its short label in bold and keeps the rest of the te
   expect_false(grepl("<strong>", as.character(lead_li("Association sans étiquette."))))
   long <- paste(strrep("mot ", 20), ": suite")
   expect_false(grepl("<strong>", as.character(lead_li(long))))
+  # Bound: a label of LEAD_MAX_CHARS characters is bold, one more is not.
+  at_max <- paste0(strrep("a", LEAD_MAX_CHARS), " : suite")
+  expect_match(as.character(lead_li(at_max)), "<strong>", fixed = TRUE)
+  expect_false(grepl("<strong>", as.character(lead_li(paste0("a", at_max)))))
+  # A tagList starting with text: the label is found in that text.
+  tl <- as.character(lead_li(tagList("« Variables explicatives » : retirer ", tags$code("grav"))))
+  expect_match(tl, "<strong>« Variables explicatives » :</strong>", fixed = TRUE)
+  expect_match(tl, "<code>grav</code>", fixed = TRUE)
   # What follows the text stays in the item, and tags pass through.
   extra <- as.character(lead_li("Liste : ", tags$code("a, b")))
   expect_match(extra, "<strong>Liste :</strong>", fixed = TRUE)
@@ -506,6 +517,14 @@ test_that("the model sentences read the right variants and intervals", {
     expect_has(t9, "à chaque coupure, dans {3, 5} ; min.node.size, la taille minimale d'un nœud pour qu'il soit encore coupé, dans {50}) et arbre de décision (cp, l'amélioration relative minimale de l'ajustement pour couper un nœud, dans {3e-04, 0.001})")
     expect_has(t9, "modalités de moins de 0,5 % regroupées")
     expect_has(t9, "Échantillon de l'app : 7 % des accidents")
+    expect_has(t9, "Source : bases annuelles des accidents corporels de la circulation routière (BAAC), publiées par l'Observatoire national interministériel de la sécurité routière (ONISR)")
+    # 692 784: the rows of the full table, checked by the full-table test below.
+    expect_has(t9, "Champ : France métropolitaine, 692 784 usagers.")
+    expect_has(t9, "Variables : liste blanche de 10 variables (data-raw/model_vars.R)")
+    approach <- output$approach$html
+    for (label in c("Source :", "Champ :", "Variables :", "Période 2019 à 2024 :", "Découpage par année, jamais au hasard :")) {
+      expect_match(approach, paste0("<strong>", label, "</strong>"), fixed = TRUE)
+    }
   })
   # A logistic regression chosen without rebalancing is named so, and two
   # different rebalancings give a replay step per variant.
@@ -577,6 +596,7 @@ test_that("the yearly figures of the full table are those of the prepared table"
   users <- as.vector(table(full$an))
   share <- round(100 * tapply(full$grave == "oui", full$an, mean), 2)
   expect_equal(users, FULL_TABLE_YEARS$users)
+  expect_equal(nrow(full), 692784L)
   expect_equal(as.vector(share), FULL_TABLE_YEARS$grave_pct)
   y <- FULL_TABLE_YEARS
   expect_gte(y$grave_pct[y$an == 2020], y$grave_pct[y$an == 2019])

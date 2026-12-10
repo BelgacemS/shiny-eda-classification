@@ -44,10 +44,9 @@ mod_supervised_ui <- function(ns) {
       checkboxGroupInput(ns("models"), "Modèles", stats::setNames(names(MODEL_LABELS), MODEL_LABELS),
                          selected = names(MODEL_LABELS)),
       radioButtons(ns("balance"), "Rééquilibrage de l'entraînement", BALANCE_CHOICES),
-      help_more("Appliqué à l'entraînement seul.",
-                "Après la recette : la validation et le test gardent la vraie répartition. Ces corrections",
-                "déplacent surtout les probabilités et donc le seuil, souvent sans gain d'AUC",
-                "(van den Goorbergh et al., 2022)."),
+      help_more("Appliqué à l'entraînement seul, après la recette.",
+                "La validation et le test gardent la vraie répartition. Ces corrections déplacent surtout",
+                "les probabilités et donc le seuil, souvent sans gain d'AUC (van den Goorbergh et al., 2022)."),
       advanced_options(
         label = "Options avancées : parts du test et de la validation, ratio, graine",
         sliderInput(ns("test_prop"), "Part du test", min = 0.1, max = 0.5, value = 0.2, step = 0.05),

@@ -381,8 +381,13 @@ test_that("tab 1 welcomes the user until a file is loaded", {
   })
 })
 
+test_that("tab 1 has a place for the welcome block", {
+  expect_match(as.character(mod_data_ui("data")), 'id="data-welcome"', fixed = TRUE)
+})
+
 test_that("help_more shows a short line and folds the rest", {
   html <- as.character(help_more("Court.", "Long texte.", label = "Détails"))
+  expect_match(sub("(?s).*<details", "", html, perl = TRUE), "Long texte.", fixed = TRUE)
   expect_match(html, '<span class="help-block">Court.</span>', fixed = TRUE)
   expect_match(html, '<details class="help-more">', fixed = TRUE)
   expect_match(html, "<summary>Détails</summary>", fixed = TRUE)
