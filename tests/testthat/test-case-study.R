@@ -521,6 +521,7 @@ test_that("the model sentences read the right variants and intervals", {
     # 692 784: the rows of the full table, checked by the full-table test below.
     expect_has(t9, "Champ : France métropolitaine, 692 784 usagers.")
     expect_has(t9, "Variables : liste blanche de 10 variables (data-raw/model_vars.R)")
+    expect_has(t9, "secu_ceinture, manv, situ, agg, catv_groupe, age, vma, catr, atm, catu")
     approach <- output$approach$html
     for (label in c("Source :", "Champ :", "Variables :", "Période 2019 à 2024 :", "Découpage par année, jamais au hasard :")) {
       expect_match(approach, paste0("<strong>", label, "</strong>"), fixed = TRUE)
