@@ -32,8 +32,9 @@ mod_supervised_ui <- function(ns) {
       numericInput(ns("sample_size"), "Taille de l'échantillon (lignes)", value = 20000,
                    min = 10, step = 1000),
       selectInput(ns("group"), "Identifiant de groupe", choices = NO_GROUP),
-      helpText("Avec un identifiant, l'échantillon garde chaque groupe entier ; choisir le",
-               "découpage groupé (ou par variable) pour que le découpage le garde aussi."),
+      help_more("Pour des individus regroupés (par exemple les usagers d'un même accident).",
+                "Avec un identifiant, l'échantillon garde chaque groupe entier ; choisir le",
+                "découpage groupé (ou par variable) pour que le découpage le garde aussi."),
       radioButtons(ns("mode"), "Découpage", SPLIT_MODE_CHOICES),
       conditionalPanel(
         sprintf("input['%s'] == 'variable'", ns("mode")),
@@ -43,9 +44,10 @@ mod_supervised_ui <- function(ns) {
       checkboxGroupInput(ns("models"), "Modèles", stats::setNames(names(MODEL_LABELS), MODEL_LABELS),
                          selected = names(MODEL_LABELS)),
       radioButtons(ns("balance"), "Rééquilibrage de l'entraînement", BALANCE_CHOICES),
-      helpText("Appliqué à l'entraînement seul, après la recette : la validation et le test gardent",
-               "la vraie répartition. Ces corrections déplacent surtout les probabilités et donc le seuil,",
-               "souvent sans gain d'AUC (van den Goorbergh et al., 2022)."),
+      help_more("Appliqué à l'entraînement seul.",
+                "Après la recette : la validation et le test gardent la vraie répartition. Ces corrections",
+                "déplacent surtout les probabilités et donc le seuil, souvent sans gain d'AUC",
+                "(van den Goorbergh et al., 2022)."),
       advanced_options(
         label = "Options avancées : parts du test et de la validation, ratio, graine",
         sliderInput(ns("test_prop"), "Part du test", min = 0.1, max = 0.5, value = 0.2, step = 0.05),
@@ -95,10 +97,12 @@ mod_supervised_ui <- function(ns) {
       plotOutput(ns("roc_test"), height = "380px"),
       uiOutput(ns("test_confusions")),
       h4("Importance des variables"),
-      helpText("Calculée après « Évaluer sur le test », sur un sous-échantillon du test : baisse d'AUC",
-               "quand on permute une variable d'origine (avant la recette). Une variable corrélée à une",
-               "autre peut paraître peu importante, l'autre gardant l'information, et la permutation crée",
-               "des combinaisons irréalistes (Hooker et al., 2021)."),
+      help_more(paste("Calculée après « Évaluer sur le test » : plus l'AUC baisse quand on mélange",
+                      "une variable, plus elle compte."),
+                "Calcul sur un sous-échantillon du test, en permutant une variable d'origine (avant la",
+                "recette). Une variable corrélée à une autre peut paraître peu importante, l'autre gardant",
+                "l'information, et la permutation crée des combinaisons irréalistes (Hooker et al., 2021).",
+                label = "Comment lire ces importances"),
       textOutput(ns("importance_info")),
       uiOutput(ns("importance_plot_ui")),
       uiOutput(ns("logistic_importance")),
@@ -443,7 +447,7 @@ roc_plot <- function(evaluations, title) {
     ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
     ggplot2::labs(title = title, x = "Taux de faux positifs (1 - spécificité)",
                   y = "Taux de vrais positifs (sensibilité, Recall)", colour = NULL) +
-    ggplot2::theme_minimal(base_size = 13) +
+    ggplot2::theme_minimal(base_size = 14) +
     ggplot2::theme(legend.position = "bottom", legend.direction = "vertical")
 }
 
@@ -463,7 +467,7 @@ importance_plot <- function(permutation, n_top = 12) {
     ggplot2::facet_wrap(~model, ncol = 1, scales = "free_y") +
     ggplot2::scale_y_discrete(labels = function(x) sub("^[^\u001f]*\u001f", "", x)) +
     ggplot2::labs(x = "Baisse d'AUC quand la variable est permutée", y = NULL) +
-    ggplot2::theme_minimal(base_size = 13)
+    ggplot2::theme_minimal(base_size = 14)
   if (any(!is.na(data$sd))) {
     plot <- plot + ggplot2::geom_errorbar(
       ggplot2::aes(xmin = importance - sd, xmax = importance + sd), orientation = "y", width = 0.3,

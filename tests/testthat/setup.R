@@ -9,8 +9,10 @@ for (f in list.files(test_path("..", "..", "R"), pattern = "\\.[rR]$", full.name
 # Ids of the inputs inside the closed advanced sections of a UI, and outside them.
 advanced_input_ids <- function(ui) {
   html <- htmltools::renderTags(ui)$html
-  sections <- regmatches(html, gregexpr("(?s)<details.*?</details>", html, perl = TRUE))[[1]]
+  # Folded settings only; the folded help texts ("En savoir plus") hold no input.
+  pattern <- '(?s)<details class="advanced-options".*?</details>'
+  sections <- regmatches(html, gregexpr(pattern, html, perl = TRUE))[[1]]
   ids <- function(x) unlist(regmatches(x, gregexpr('(?<= id=")[^"]+', x, perl = TRUE)))
   list(sections = sections, inside = ids(sections),
-       outside = ids(gsub("(?s)<details.*?</details>", "", html, perl = TRUE)))
+       outside = ids(gsub(pattern, "", html, perl = TRUE)))
 }
