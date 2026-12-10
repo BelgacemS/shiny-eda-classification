@@ -172,7 +172,7 @@ test_that("tab 2 shows three steps and folds the rarely changed settings", {
   expect_true(all(paste0("p-", c("drop_cols", "drop_incomplete", "impute_quanti", "impute_quali",
                                  "outlier_action", "rare_pct", "scale_method", "dummy_method")) %in% ui$outside))
   html <- as.character(mod_preprocess_ui("p"))
-  steps <- c("1. Retirer des colonnes ou des lignes", "2. Valeurs manquantes", "3. Préparer pour les modèles")
+  steps <- c("1. Retirer des colonnes ou des lignes", "2. Remplacer les valeurs manquantes", "3. Préparer les variables pour les modèles")
   at <- vapply(steps, function(s) regexpr(s, html, fixed = TRUE)[1], numeric(1))
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))

@@ -8,6 +8,9 @@ NA_CODE_CHOICES <- c("NA", "N/A", ".", "?", "-1", "0")
 TYPE_CHOICES <- c("Quantitative" = "quanti", "Qualitative" = "quali",
                   "Identifiant" = "id", "Ignorée" = "ignore")
 
+# Id of the notification of a failed read, removed by the next successful read.
+READ_ERROR_ID <- "data-read-error"
+
 # Label shown for a type code (the codes stay internal).
 type_label <- function(type) unname(names(TYPE_CHOICES)[match(type, TYPE_CHOICES)])
 
@@ -157,6 +160,8 @@ mod_data_server <- function(id, baac_sample) {
       keep <- if (keep_types) manual_types() else character(0)
       tryCatch({
         data <- do.call(read_table_file, c(list(input$file$datapath), import_settings()))
+        # A previous failure stays on screen otherwise, as if this read had failed too.
+        removeNotification(READ_ERROR_ID, session)
         set_source(data, keep)
         updateSelectizeInput(session, "na_cols", choices = names(data),
                              selected = intersect(input$na_cols, names(data)))
@@ -165,7 +170,7 @@ mod_data_server <- function(id, baac_sample) {
         dataset(NULL)
         showNotification(
           paste("Lecture impossible :", conditionMessage(e)),
-          type = "error", duration = NULL
+          type = "error", duration = NULL, id = READ_ERROR_ID
         )
       })
     }

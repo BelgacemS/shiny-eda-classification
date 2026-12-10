@@ -58,8 +58,9 @@ read_lines_utf8 <- function(path, encoding) {
     stop("encodage non pris en charge : ", encoding, call. = FALSE)
   )
   if (anyNA(lines)) {
-    stop("le fichier n'est pas encodé en ", encoding,
-         " : essayer un autre encodage.", call. = FALSE)
+    stop("le fichier n'est pas encodé en ", encoding, " : choisir un autre encodage dans les",
+         " options avancées, à gauche (Windows-1252 pour un fichier enregistré par Excel sous Windows).",
+         call. = FALSE)
   }
   lines
 }
