@@ -14,5 +14,6 @@ advanced_input_ids <- function(ui) {
   sections <- regmatches(html, gregexpr(pattern, html, perl = TRUE))[[1]]
   ids <- function(x) unlist(regmatches(x, gregexpr('(?<= id=")[^"]+', x, perl = TRUE)))
   list(sections = sections, inside = ids(sections),
-       outside = ids(gsub(pattern, "", html, perl = TRUE)))
+       # Outside every folded part: what the main path shows.
+       outside = ids(gsub("(?s)<details.*?</details>", "", html, perl = TRUE)))
 }

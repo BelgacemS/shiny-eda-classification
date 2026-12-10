@@ -18,12 +18,17 @@ capitalize <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
 # List item whose short label before " : " is set in bold, so that a list can be scanned.
 # text: the start of the item; ...: what follows it (a code block, for example).
 lead_li <- function(text, ...) {
+  # A tagList whose first piece is text: the label is looked for in that piece.
+  if (inherits(text, "shiny.tag.list") && length(text) > 0 && is.character(text[[1]])) {
+    return(do.call(lead_li, c(list(text[[1]]), unclass(text)[-1], list(...))))
+  }
   if (!is.character(text) || length(text) != 1) return(tags$li(text, ...))
   at <- regexpr(" : ", text, fixed = TRUE)
-  if (at < 0 || at > LEAD_MAX_CHARS) return(tags$li(text, ...))
+  if (at < 0 || at - 1 > LEAD_MAX_CHARS) return(tags$li(text, ...))
   tags$li(tags$strong(paste0(substr(text, 1, at - 1), " :")), substring(text, at + 3), ...)
 }
-LEAD_MAX_CHARS <- 50
+# Longest label set in bold, in characters (a replay step names a tab and a sub-tab).
+LEAD_MAX_CHARS <- 60
 
 mod_case_study_ui <- function(id) {
   ns <- NS(id)

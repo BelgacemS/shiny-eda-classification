@@ -485,6 +485,15 @@ test_that("the rarely changed settings of tab 4 are collapsed, the main path is 
                                  "unsupervised-vars", "unsupervised-k", "unsupervised-run")) %in% ui$outside))
 })
 
+test_that("the folded help texts of tab 4 keep their explanations", {
+  html <- htmltools::renderTags(mod_model_ui("m"))$html
+  folded <- paste(regmatches(html, gregexpr('(?s)<details class="help-more">.*?</details>', html, perl = TRUE))[[1]],
+                  collapse = " ")
+  expect_match(folded, "van den Goorbergh et al., 2022", fixed = TRUE)
+  expect_match(folded, "Hooker et al., 2021", fixed = TRUE)
+  expect_match(folded, "découpage groupé", fixed = TRUE)
+})
+
 test_that("the logistic table headers name the fit each column comes from", {
   withr::local_seed(41)
   n <- 400
