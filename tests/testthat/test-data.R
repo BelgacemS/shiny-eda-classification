@@ -60,8 +60,13 @@ test_that("a Windows-1252 file is read with the matching encoding", {
 test_that("the encoding error says where to choose another encoding", {
   path <- tempfile(fileext = ".csv")
   writeBin(c(charToRaw("x,ville\n1,Orl"), as.raw(0xe9), charToRaw("ans\n")), path)
-  expect_error(read_table_file(path), "choisir un autre encodage dans les options avancées", fixed = TRUE)
-  expect_error(read_table_file(path), "Windows-1252", fixed = TRUE)
+  expect_error(read_table_file(path), "choisir l'encodage Windows-1252", fixed = TRUE)
+  expect_error(read_table_file(path), "dans les options avancées sous le choix du fichier", fixed = TRUE)
+  # Bytes undefined in Windows-1252 (0x81): the advice is then UTF-8, with the label of the menu.
+  undefined <- tempfile(fileext = ".csv")
+  writeBin(c(charToRaw("x,v\n1,a"), as.raw(0x81), charToRaw("\n")), undefined)
+  expect_error(read_table_file(undefined, encoding = "CP1252"),
+               "n'est pas encodé en Windows-1252 : choisir l'encodage UTF-8", fixed = TRUE)
 })
 
 test_that("a successful read removes the notification of a failed one", {
@@ -84,6 +89,18 @@ test_that("a successful read removes the notification of a failed one", {
     expect_length(removed, 0)
     session$setInputs(encoding = "CP1252")
     expect_equal(nrow(session$returned()$data), 1L)
+    expect_equal(removed, READ_ERROR_ID)
+  })
+  # The sample button, the path the home tab suggests, clears it too.
+  shown <- character(0)
+  removed <- character(0)
+  sample <- data.frame(y = factor(c("non", "oui", "non")), v = c(30, 50, 80))
+  shiny::testServer(mod_data_server, args = list(baac_sample = sample), {
+    session$setInputs(file = upload_file(bad))
+    expect_null(session$returned())
+    expect_equal(shown, READ_ERROR_ID)
+    session$setInputs(baac = 1)
+    expect_equal(nrow(session$returned()$data), 3L)
     expect_equal(removed, READ_ERROR_ID)
   })
 })

@@ -46,6 +46,9 @@ read_table_file <- function(path, sep = "auto", header = TRUE, encoding = "UTF-8
   data
 }
 
+# Names of the encodings as the import options show them.
+ENCODING_LABELS <- c("UTF-8" = "UTF-8", "CP1252" = "Windows-1252")
+
 # Lines of the file converted to UTF-8; error if a byte is invalid in the encoding.
 read_lines_utf8 <- function(path, encoding) {
   lines <- readLines(path, warn = FALSE)
@@ -58,9 +61,13 @@ read_lines_utf8 <- function(path, encoding) {
     stop("encodage non pris en charge : ", encoding, call. = FALSE)
   )
   if (anyNA(lines)) {
-    stop("le fichier n'est pas encodé en ", encoding, " : choisir un autre encodage dans les",
-         " options avancées, à gauche (Windows-1252 pour un fichier enregistré par Excel sous Windows).",
-         call. = FALSE)
+    advice <- if (encoding == "UTF-8") {
+      "Windows-1252, pour un fichier enregistré par Excel sous Windows"
+    } else {
+      "UTF-8"
+    }
+    stop("le fichier n'est pas encodé en ", ENCODING_LABELS[[encoding]], " : choisir l'encodage ", advice,
+         ", dans les options avancées sous le choix du fichier.", call. = FALSE)
   }
   lines
 }
