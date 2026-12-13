@@ -16,4 +16,5 @@ body { font-size: 15px; line-height: 1.6; }
 details.help-more > summary { cursor: pointer; color: #337ab7; font-size: 14px; margin-bottom: 6px; }
 .welcome { max-width: 900px; font-size: 16px; }
 .welcome ol > li { margin-bottom: 8px; }
+table.preview-table thead td { min-width: 120px; }
 "
