@@ -26,7 +26,13 @@ variables_display <- function(dataset, detected) {
 # on top of the global search, one line per row. The class preview-table
 # gives the filter cells a minimum width (APP_CSS).
 preview_table <- function(data) {
-  table <- DT::datatable(data, rownames = FALSE, selection = "none", filter = "top",
+  # A factor with thousands of levels (an identifier typed as qualitative)
+  # would put every level in the page: text filter instead.
+  many <- vapply(data, function(x) is.factor(x) && nlevels(x) > MAX_QUALI_LEVELS, logical(1))
+  data[many] <- lapply(data[many], as.character)
+  filter <- list(position = "top",
+                 settings = list(select = list(plugins = list(remove_button = list(title = "Retirer")))))
+  table <- DT::datatable(data, rownames = FALSE, selection = "none", filter = filter,
                          class = "display nowrap preview-table",
                          options = list(pageLength = 10, scrollX = TRUE))
   # DT 0.34 writes the placeholder of the column filters in English.
@@ -103,7 +109,8 @@ mod_data_ui <- function(id) {
         tabPanel(
           "Aperçu",
           helpText("Filtrer : une case sous chaque nom de colonne (liste des modalités pour une",
-                   "variable qualitative, curseur min-max pour une quantitative). Les filtres se cumulent."),
+                   "variable qualitative, curseur min-max pour une quantitative, texte sinon ; un clic",
+                   "sur la case rouvre la liste). Les filtres se cumulent."),
           DT::DTOutput(ns("preview"))
         )
       )

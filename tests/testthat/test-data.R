@@ -415,6 +415,9 @@ test_that("the preview has a French filter under each column and one line per ro
   # One filter cell per column: slider for numbers, levels for factors, text otherwise.
   expect_equal(lengths(regmatches(w$x$filterHTML, gregexpr('placeholder="Tout"', w$x$filterHTML, fixed = TRUE))), 3L)
   expect_false(grepl("All", w$x$filterHTML, fixed = TRUE))
+  expect_equal(lengths(regmatches(w$x$filterHTML, gregexpr("<td", w$x$filterHTML, fixed = TRUE))), ncol(data))
+  # The cross that removes a chosen level has a French tooltip.
+  expect_equal(w$x$filterSettings$select$plugins$remove_button$title, "Retirer")
   expect_match(w$x$filterHTML, 'data-type="number"', fixed = TRUE)
   expect_match(w$x$filterHTML, 'data-type="factor"', fixed = TRUE)
   expect_match(w$x$filterHTML, "Conducteur", fixed = TRUE)
@@ -424,9 +427,17 @@ test_that("the preview has a French filter under each column and one line per ro
   expect_true(w$x$options$scrollX)
   expect_equal(w$x$selection$mode, "none")
   expect_true(grepl("preview_table(", paste(deparse(mod_data_server), collapse = " "), fixed = TRUE))
+  # Past MAX_QUALI_LEVELS levels a factor gets a text filter, not a list of every level.
+  many <- data.frame(id = factor(sprintf("u%02d", seq_len(MAX_QUALI_LEVELS + 1))),
+                     g = factor(rep(c("a", "b"), length.out = MAX_QUALI_LEVELS + 1)))
+  types <- regmatches(preview_table(many)$x$filterHTML,
+                      gregexpr('data-type="[a-z]+"', preview_table(many)$x$filterHTML))[[1]]
+  expect_equal(types, c('data-type="character"', 'data-type="factor"'))
+  at_cap <- data.frame(id = factor(sprintf("u%02d", seq_len(MAX_QUALI_LEVELS))))
+  expect_match(preview_table(at_cap)$x$filterHTML, 'data-type="factor"', fixed = TRUE)
   html <- gsub("\\s+", " ", as.character(mod_data_ui("data")))
   expect_match(html, "Filtrer : une case sous chaque nom de colonne", fixed = TRUE)
-  expect_match(html, "Les filtres se cumulent.", fixed = TRUE)
+  expect_match(html, "texte sinon ; un clic sur la case rouvre la liste). Les filtres se cumulent.", fixed = TRUE)
 })
 
 test_that("the variables table shows the detected and current types in full", {
