@@ -407,6 +407,28 @@ test_that("tabs 1 and 3 build their displayed tables with the full type labels",
   expect_true(grepl("associations_display(", paste(deparse(mod_explore_bi_server), collapse = " "), fixed = TRUE))
 })
 
+test_that("the preview has a French filter under each column and one line per row", {
+  data <- data.frame(age = c(20, 35, 80), catu = factor(c("Piéton", "Conducteur", "Piéton")),
+                     id = c("u1", "u2", "u3"))
+  w <- preview_table(data)
+  expect_equal(w$x$filter, "top")
+  # One filter cell per column: slider for numbers, levels for factors, text otherwise.
+  expect_equal(lengths(regmatches(w$x$filterHTML, gregexpr('placeholder="Tout"', w$x$filterHTML, fixed = TRUE))), 3L)
+  expect_false(grepl("All", w$x$filterHTML, fixed = TRUE))
+  expect_match(w$x$filterHTML, 'data-type="number"', fixed = TRUE)
+  expect_match(w$x$filterHTML, 'data-type="factor"', fixed = TRUE)
+  expect_match(w$x$filterHTML, "Conducteur", fixed = TRUE)
+  expect_match(as.character(w$x$container), 'class="display nowrap preview-table"', fixed = TRUE)
+  expect_match(APP_CSS, "table.preview-table thead td { min-width: 120px; }", fixed = TRUE)
+  expect_equal(w$x$options$pageLength, 10)
+  expect_true(w$x$options$scrollX)
+  expect_equal(w$x$selection$mode, "none")
+  expect_true(grepl("preview_table(", paste(deparse(mod_data_server), collapse = " "), fixed = TRUE))
+  html <- gsub("\\s+", " ", as.character(mod_data_ui("data")))
+  expect_match(html, "Filtrer : une case sous chaque nom de colonne", fixed = TRUE)
+  expect_match(html, "Les filtres se cumulent.", fixed = TRUE)
+})
+
 test_that("the variables table shows the detected and current types in full", {
   data <- data.frame(x = c(1.5, 2, 3), g = c("a", "b", "a"))
   ds <- make_dataset(data, c(x = "quali", g = "quali"))

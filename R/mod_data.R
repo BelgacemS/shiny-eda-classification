@@ -22,6 +22,18 @@ variables_display <- function(dataset, detected) {
   table
 }
 
+# Data preview: a filter under each header (levels, min-max slider or text)
+# on top of the global search, one line per row. The class preview-table
+# gives the filter cells a minimum width (APP_CSS).
+preview_table <- function(data) {
+  table <- DT::datatable(data, rownames = FALSE, selection = "none", filter = "top",
+                         class = "display nowrap preview-table",
+                         options = list(pageLength = 10, scrollX = TRUE))
+  # DT 0.34 writes the placeholder of the column filters in English.
+  table$x$filterHTML <- gsub('placeholder="All"', 'placeholder="Tout"', table$x$filterHTML, fixed = TRUE)
+  table
+}
+
 # Long help text folded under a short visible line.
 help_more <- function(short, ..., label = "En savoir plus") {
   tagList(
@@ -88,7 +100,12 @@ mod_data_ui <- function(id) {
           helpText("Un changement de type repart des données lues : passer une",
                    "variable en qualitative puis de nouveau en quantitative ne perd aucune valeur.")
         ),
-        tabPanel("Aperçu", DT::DTOutput(ns("preview")))
+        tabPanel(
+          "Aperçu",
+          helpText("Filtrer : une case sous chaque nom de colonne (liste des modalités pour une",
+                   "variable qualitative, curseur min-max pour une quantitative). Les filtres se cumulent."),
+          DT::DTOutput(ns("preview"))
+        )
       )
     )
   )
@@ -245,8 +262,7 @@ mod_data_server <- function(id, baac_sample) {
     output$preview <- DT::renderDT({
       ds <- dataset()
       req(validate_dataset(ds))
-      DT::datatable(ds$data, rownames = FALSE, selection = "none",
-                    options = list(pageLength = 10, scrollX = TRUE))
+      preview_table(ds$data)
     })
 
     reactive(dataset())
