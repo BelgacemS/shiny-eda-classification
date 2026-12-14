@@ -19,6 +19,8 @@ test_that("the home tab explains each tab in order and how to try the app", {
                  "« Évaluer sur le test »", "présente l'analyse de ces accidents")) {
     expect_match(html, text, fixed = TRUE)
   }
+  h3 <- regmatches(html, gregexpr("(?<=<h3>)[^<]+(?=</h3>)", html, perl = TRUE))[[1]]
+  expect_equal(h3, c("Les étapes, dans l'ordre des onglets", "Pour commencer", "L'étude de cas"))
 })
 
 test_that("tab 1 no longer carries the welcome block", {
