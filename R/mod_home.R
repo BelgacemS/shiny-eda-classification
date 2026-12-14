@@ -21,7 +21,7 @@ home_ui <- function() {
               "les évaluer sur des données mises de côté. Le sous-onglet « Non supervisé » cherche des",
               "groupes sans variable à prédire (analyse en composantes principales et k-means).")
     ),
-    h3("Essayer en une minute"),
+    h3("Pour commencer"),
     tags$ol(
       tags$li(tags$strong("Données :"), "« Charger l'échantillon BAAC », un échantillon des accidents",
               "corporels de la circulation routière en France, de 2019 à 2024."),
